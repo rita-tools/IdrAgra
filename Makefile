@@ -21,6 +21,8 @@ else
    endif
 endif
 
+-include Makefile.local
+
 # Compiler settings
 CC = gfortran
 CPP = gfortran -cpp

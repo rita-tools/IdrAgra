@@ -10,3 +10,6 @@ demo/simout/**
 /demo/IdrAgra_console.log
 docs/_build/
 __pycache__/
+my_Makefile
+Makefile.local
+.gitignore
