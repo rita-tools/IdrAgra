@@ -351,8 +351,9 @@ subroutine read_meteo_data(info_meteo,current_doy,res_surf, forecast_day)
         read(info_meteo(i)%unit,*,iostat=IOstatus) &
             info_meteo(i)%T_max,info_meteo(i)%T_min,info_meteo(i)%P,info_meteo(i)%RH_max, &
             info_meteo(i)%RH_min,info_meteo(i)%wind_vel,info_meteo(i)%sol_rad
-        ! init and populate cumulate precipitation
-        info_meteo(i)%P_cum = info_meteo(i)%P
+        ! Negative forecast_day disables cumulative precipitation.
+        info_meteo(i)%P_cum = 0.0_dp
+        if (forecast_day >= 0) info_meteo(i)%P_cum = info_meteo(i)%P
         do ii=1,forecast_day
             read(info_meteo(i)%unit,*,iostat=IOstatus) dummy
             info_meteo(i)%P_cum = info_meteo(i)%P_cum + dummy(3)

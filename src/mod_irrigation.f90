@@ -5,6 +5,7 @@ use mod_grid
 use mod_common, only: balance_matrices, spatial_info
 use mod_crop_phenology, only: crop_pars_matrices
 use mod_parameters, only: parameters, scheduled_irrigation, irr_units_table, source_info, water_sources_table
+use mod_meteo, only: meteo_mat
 implicit none
 
 
@@ -118,13 +119,15 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
     logical, dimension(:,:), intent(in) :: is_rice_paddy
     real(dp),dimension(:,:),intent(in)::h_sat2
     real(dp),dimension(size(info_spat%domain%mat,1),size(info_spat%domain%mat,2))::h_irr_temp
+    type(meteo_mat), intent(in) :: meteo
+    real(dp),intent(in):: h_prec_lim
     integer::i,j
     ! init
     h_irr = 0.
     ! the irrigation event is estimated only during the irrigation season
     h_irr_temp = 0.
-
-    where(pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0)
+            
+    where(pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. meteo%P_cum <h_prec_lim) ! %EAC20261113: add control forecasted rain%
         !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
         where(is_rice_paddy)
             ! %CG% add water to fill soil, ponding and ET
@@ -139,7 +142,9 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
         end where
     end where
 
-    call irrigate_rice(h_irr_temp, pheno, eff_rain, xrice_ksat, is_rice_paddy)
+    !if (h_irr_temp(1,1)>0) print *,'meteo%P_cum',meteo%P_cum(1,1)
+
+    call irrigate_rice(h_irr_temp,pheno,eff_rain,xrice_ksat)
 
     ! split the irrigation matrix for each irrigation method
     ! n is the number of irrigation methods
