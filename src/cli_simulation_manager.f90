@@ -142,7 +142,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 if(info_spat%backup_domain%mat(i,j)/=info_spat%backup_domain%header%nan) then !%PS% changed from %domain to %backup_domain to avoid problems with cells that are not simulated in the first year but become part of the active domain later
                     dir_meteo(i,j,k) = get_value_index(info_meteo%station_id, dir_meteo(i,j,k))
                     if (dir_meteo(i,j,k)==0) then
-                        print*,"The weather station with ID", int(info_spat%weight_ws(k)%mat(i,j)), &
+                        print*,"The weather station with ID in meteo map ",k," and cell (",i,",",j,")", int(info_spat%weight_ws(k)%mat(i,j)), &
                              & "cannot be found in the meteorological stations list. Execution will be aborted..."
                         stop
                     end if
