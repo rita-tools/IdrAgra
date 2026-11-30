@@ -583,8 +583,8 @@ subroutine read_irr_method(irr_method_fn, met, verbose)
                             read (buffer, *, iostat = ios) met(p)%freq(num)
                         else
                             print *, 'Skipping invalid label <',trim(label),'> at line', line, ' of file: ', trim(irr_method_fn)
-                            print *, 'Execution will be aborted...'
-                            stop
+                            !print *, 'Execution will be aborted...'
+                            !stop
                         end if
                 end select
             end if
@@ -1057,8 +1057,8 @@ subroutine read_rice_parameters(sim, theta2_rice)
                     case ('tetaii_wp', 'thetaii_wp'); read (buffer, *, iostat = ios) theta2_rice%theta2_WP
                     case default
                         print *, 'Skipping invalid label <',trim(label),'> at line', line, ' of file: ', &
-                            & trim(sim%soil_prop_x_rice_fn), '. Execution will be aborted...'
-                        stop
+                            & trim(sim%soil_prop_x_rice_fn)!, '. Execution will be aborted...'
+                        !stop
                 end select
             end if
         end if
