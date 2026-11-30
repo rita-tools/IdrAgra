@@ -313,8 +313,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     ! Comparing root zone to evaporative layer depth
                     where(pheno%d_r > pars%depth%ze_fix)
                         bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                    else where
-                        bal%lyr(2)%thickness = pars%depth%zr_fix
+                    else where (pheno%is_real_crop)
+                        bal%lyr(2)%thickness = 0._dp!pars%depth%zr_fix
                     end where
                     ! ###################################### %PS%, todo: this is the correct way. #######################################
                     ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
@@ -349,8 +349,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 ! Layer depths update as a function of d_r (phenological parameter - root depth)
                 where(pheno%d_r > pars%depth%ze_fix)
                     bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                else where
-                    bal%lyr(2)%thickness = pars%depth%zr_fix
+                else where (pheno%is_real_crop)
+                    bal%lyr(2)%thickness = 0._dp!pars%depth%zr_fix
                 end where
                 ! ###################################### %PS%, todo: this is the correct way. #######################################
                 ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
@@ -483,7 +483,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
                 case (2) ! NEED mode with field capacity target
                     call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                          & theta2_rice%k_sat_2, is_rice_paddy, pars%sim%fc_ratio  )
+                                          & theta2_rice%k_sat_2, is_rice_paddy, pars%sim%fc_ratio, &
+                                          & meteo,pars%sim%h_prec_lim)
                     ! if outside the irrigation period, set irrigation height to zero
                     do z=1, pars%sim%n_irr_meth
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
@@ -492,7 +493,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
                 case (3) ! NEED mode with fixed volume
                     call irrigation_need_fixed(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                             & theta2_rice%k_sat_2, is_rice_paddy, wat%layer(2)%h_sat )
+                                             & theta2_rice%k_sat_2, is_rice_paddy, wat%layer(2)%h_sat, &
+                                             & meteo,pars%sim%h_prec_lim)
                     ! update irrigation losses
                     call calc_irrigation_losses(a_loss, b_loss, c_loss, meteo%Wind_vel, 0.5*(meteo%T_max+meteo%T_min),irr_loss)
                     ! if outside the irrigation period, set irrigation height to zero
@@ -794,7 +796,12 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
     ! Save output for the following year
     info_spat%theta(1)%old%mat = bal%lyr(1)%h_soil/(1000._dp*bal%lyr(1)%thickness)
-    info_spat%theta(2)%old%mat = bal%lyr(2)%h_soil/(1000._dp*bal%lyr(2)%thickness)
+    where (bal%lyr(2)%thickness>0)
+        info_spat%theta(2)%old%mat = bal%lyr(2)%h_soil/(1000._dp*bal%lyr(2)%thickness)
+    elsewhere
+        info_spat%theta(2)%old%mat = info_spat%theta(2)%fc%mat
+    end where
+
     if (pars%sim%f_theta_out .eqv. .true.) then
         call write_grid(trim(pars%sim%final_condition)//trim(pars%sim%thetaI_end_fn)//'.asc',info_spat%theta(1)%old)
         call write_grid(trim(pars%sim%final_condition)//trim(pars%sim%thetaII_end_fn)//'.asc',info_spat%theta(2)%old)
