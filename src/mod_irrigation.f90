@@ -181,7 +181,7 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
     end if
 
     !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
-    where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. meteo%P_cum <h_prec_lim)! %EAC%-20261126 add flag to check crop in field 
+    where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. meteo%P_cum <h_prec_lim) !%EAC20261113: add control forecasted rain%
         where (is_rice_paddy)
             h_irr_temp = (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot)/(info_spat%eff_met%mat)
 
