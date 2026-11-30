@@ -309,23 +309,14 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 bal%lyr(1)%thickness = pars%depth%ze_fix
 
                 where(info_spat%domain%mat /= info_spat%domain%header%nan)
-                    ! Layer depths inizialization - to calculate h_soil and t_soil
-                    ! Comparing root zone to evaporative layer depth
-                    where(pheno%d_r > pars%depth%ze_fix)
-                        bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                    else where (pheno%is_real_crop)
-                        bal%lyr(2)%thickness = 0._dp!pars%depth%zr_fix
+                    !%PS%: update lyr2s' thicknesses according to root depth
+                    bal%lyr(2)%thickness = pars%depth%zr_fix ! defaults to 90 cm
+                    where(pheno%is_real_crop)
+                        bal%lyr(2)%thickness = max(0._dp, pheno%d_r - pars%depth%ze_fix)
                     end where
-                    ! ###################################### %PS%, todo: this is the correct way. #######################################
-                    ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
-                    !wat_bal2%d_t = pars%depth%zr_fix
-                    !where(pheno%is_real_crop)
-                    !    wat_bal2%d_t = max(0._dp, pheno%d_r - pars%depth%ze_fix)
-                    ! ###################################################################################################################
-
                     ! Soil water content inizialization [mm]
                     bal%lyr(1)%h_soil = info_spat%theta(1)%old%mat*1000._dp*pars%depth%ze_fix
-                    bal%lyr(2)%h_soil = info_spat%theta(2)%old%mat*1000._dp*bal_old%lyr(2)%thickness
+                    bal%lyr(2)%h_soil = info_spat%theta(2)%old%mat*1000._dp*bal%lyr(2)%thickness
                     ! Soil water content inizialization [m3/m3]
                     bal%lyr(1)%t_soil = info_spat%theta(1)%old%mat
                     bal%lyr(2)%t_soil = info_spat%theta(2)%old%mat
@@ -346,18 +337,11 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     pheno%d_r = info_spat%wat_tab%mat
                 end where
 
-                ! Layer depths update as a function of d_r (phenological parameter - root depth)
-                where(pheno%d_r > pars%depth%ze_fix)
-                    bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                else where (pheno%is_real_crop)
-                    bal%lyr(2)%thickness = 0._dp!pars%depth%zr_fix
+                !%PS%: update lyr2s' thicknesses according to root depth
+                bal%lyr(2)%thickness = pars%depth%zr_fix ! defaults to 90 cm
+                where(pheno%is_real_crop)
+                    bal%lyr(2)%thickness = max(0._dp, pheno%d_r - pars%depth%ze_fix)
                 end where
-                ! ###################################### %PS%, todo: this is the correct way. #######################################
-                ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
-                !wat_bal2%d_t = pars%depth%zr_fix
-                !where(pheno%is_real_crop)
-                !    wat_bal2%d_t = max(0._dp, pheno%d_r - pars%depth%ze_fix)
-                ! ###################################################################################################################
 
                 ! Distance (mm) between rootzone and water table (influences capillary uptake)
                 bal%depth_under_rz = max(0._dp, info_spat%wat_tab%mat - bal%lyr(1)%thickness - bal%lyr(2)%thickness)
