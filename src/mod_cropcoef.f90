@@ -84,9 +84,11 @@ subroutine compute_kcb_corrections(kcb_corr_fact, crops, stations, sim)
     real(dp), allocatable :: rhmin(:), wind(:)
     real(dp) :: tmax, tmin, rain, rhmax, radiation, mean_rhmin, mean_wind
     integer :: crop_idx, station_idx, n_days, day_idx, n_years, partial_days, unit, ios, header_line
+    logical :: missing_kcb_intervals
     character(len=300) :: header
 
     allocate(kcb_corr_fact(size(crops),size(stations)), source=0._dp)
+    missing_kcb_intervals = .false.
 
     do crop_idx = 1, size(crops)
         if (.not. needs_kcb_adjustment(crops(crop_idx))) cycle
@@ -97,10 +99,16 @@ subroutine compute_kcb_corrections(kcb_corr_fact, crops, stations, sim)
             stop
         end if
         if (crops(crop_idx)%kcb_corr_start_month == 0) then
-            print *, 'Warning: ', trim(crops(crop_idx)%parameter_file), ' has no Kcb correction interval.'
-            print *, 'Using 70-95% of the estimated sowing-to-harvest period for climate averages.'
+            if (.not. missing_kcb_intervals) then
+                print *, 'Warning: Kcb correction intervals are missing for:'
+                missing_kcb_intervals = .true.
+            end if
+            print *, '  ', trim(crops(crop_idx)%crop_name), ' (', trim(crops(crop_idx)%parameter_file), ')'
         end if
     end do
+    if (missing_kcb_intervals) then
+        print *, 'Using 70-95% of the estimated sowing-to-harvest period for climate averages.'
+    end if
 
     do station_idx = 1, size(stations)
         n_days = days_between_dates(stations(station_idx)%start, stations(station_idx)%finish) + 1
