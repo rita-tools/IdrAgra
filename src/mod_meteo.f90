@@ -356,9 +356,9 @@ subroutine read_meteo_data(info_meteo,current_doy,res_surf, forecast_day)
         if (forecast_day >= 0) info_meteo(i)%P_cum = info_meteo(i)%P
         forecast_records_scanned = 0
         do ii=1,forecast_day
-            forecast_records_scanned = forecast_records_scanned + 1
             read(info_meteo(i)%unit,*,iostat=IOstatus) dummy
             if (IOstatus /= 0) exit
+            forecast_records_scanned = forecast_records_scanned + 1
             info_meteo(i)%P_cum = info_meteo(i)%P_cum + dummy(3)
         end do
         ! go back

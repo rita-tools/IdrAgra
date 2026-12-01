@@ -1331,8 +1331,8 @@ end function net_precipitation
 
 subroutine eq_extensive(a,b)
     ! overloading of the assignment operator for the variable of type hourly
-   real(dp),intent(in)::b
-    type(hourly),intent(out)::a
+    real(dp),intent(in)::b
+    type(hourly),intent(inout)::a !%PS%: using (inout) here is important; (out) used to sometimes generate heap corruption
 
     a%esten%k_e = b
     a%esten%k_r = b

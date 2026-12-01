@@ -479,7 +479,7 @@ subroutine fill_missing_curve(values, abscissa)
     ! A trailing '*' means that the last specified value remains in effect.
     if (n_known > 0) then
         start_idx = known(n_known)
-        values(start_idx + 1:) = values(start_idx)
+        if (start_idx < size(values)) values(start_idx + 1:) = values(start_idx)
     end if
 end subroutine fill_missing_curve
 
