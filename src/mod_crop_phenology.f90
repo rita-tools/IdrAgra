@@ -116,7 +116,7 @@ type crop_pars_matrices
     real(dp), dimension(:,:), allocatable :: RF_t
     real(dp), dimension(:,:), allocatable :: p_day
     real(dp), dimension(:,:), allocatable :: k_cb_old           ! Previous day's Kcb value
-    integer, dimension(:,:), allocatable :: pheno_stage         ! 0 = pre-emergence, 1 = stage, 2 = development, 3 = mid-season, 4 = late season. See FAO56
+    integer, dimension(:,:), allocatable :: pheno_stage         ! 0 = pre-emergence, 1 = initial, 2 = development, 3 = mid-season, 4 = late season. See FAO56
     real(dp), dimension(:,:), allocatable :: r_stress           ! Plant resistance to (water) stress
 end type crop_pars_matrices
 

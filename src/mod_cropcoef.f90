@@ -1,6 +1,6 @@
 module mod_cropcoef
 
-use mod_constants, only: dp, pi, nan_r
+use mod_constants, only: dp, pi, nan_i, nan_r
 use mod_crop_phenology, only: crop_definition, crop_rotation, crop_pars_matrices
 use mod_evapotranspiration, only: calculateDLH
 use mod_grid, only: grid_i
@@ -370,8 +370,9 @@ subroutine harvest_crop(pheno, crops, rotation, land_use, i, j, current_date, ir
     pheno%crop_id(i,j) = 0
     pheno%gdd(i,j) = 0._dp
     pheno%vern_days(i,j) = 0._dp
+    pheno%crop_age_days(i,j) = 0
     pheno%cuts_completed(i,j) = 0
-    pheno%pheno_stage(i,j) = 0
+    pheno%pheno_stage(i,j) = nan_i
 
     ! Move to next crop in the rotation
     if (pheno%rotation_land_use(i,j) /= land_use) then ! A land-use change occurred; find the closest sowing window
@@ -936,7 +937,7 @@ subroutine set_bare_soil_today(pheno, bare_soil, i, j)
     integer, intent(in) :: i, j
 
     pheno%crop_id(i,j) = 0
-    pheno%pheno_stage(i,j) = 0
+    pheno%pheno_stage(i,j) = nan_i
     pheno%is_real_crop(i,j) = .false.
     pheno%k_cb(i,j) = bare_soil%k_cb(1)
     pheno%h(i,j) = bare_soil%height(1)

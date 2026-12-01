@@ -1722,7 +1722,7 @@ subroutine init_pheno_matrices(pheno,imax,jmax,f_allocate,crops)
         pheno%RF_e = 0._dp
         pheno%RF_t = 0._dp
         pheno%p_day = 0._dp
-        pheno%pheno_stage = 0
+        pheno%pheno_stage = nan_i
         pheno%r_stress = 0._dp
 
     else
