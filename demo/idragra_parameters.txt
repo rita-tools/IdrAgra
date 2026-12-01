@@ -22,7 +22,7 @@ Mode = 3
 InitialThetaFlag = F
 
 # FinalThetaFlag: save the final soil-moisture state for possible reuse as an initial condition in a subsequent simulation [T/F].
-FinalThetaFlag = F
+FinalThetaFlag = T
 
 # StartSimulation / EndSimulation: inclusive simulation dates [dd/mm/yyyy].
 StartSimulation = 01/01/2021
