@@ -6,28 +6,40 @@
 ######################################################################
 
 
-### 0. Output controls ################################################
+### 1. Simulation mode, period and conditions #########################
 
-# prt_all: master switch for the complete standard output set [y/n].
-# Individual switches below may be used to enable selected outputs when
-# prt_all = n.
-prt_all = n
+# Mode: irrigation simulation mode [0...4].
+#   0 = no irrigation
+#   1 = USE mode
+#   2 = NEED mode; field-capacity target
+#   3 = NEED mode; fixed irrigation amount
+#   4 = Scheduled irrigation: dates and volumes read from file
+Mode = 3
 
-# prt_annual: print annual summaries [y/n].
-prt_annual = y
+# InitialThetaFlag: read the initial soil-moisture state from an external file [T/F].
+# When F, IdrAgra generates the initial condition internally by running a copy of the first year as warmup.
+# Note: "F" is recommended for IdrAgra 3.0 and later versions
+InitialThetaFlag = F
 
-# prt_yield: print crop-yield output [y/n].
-prt_yield = y
+# FinalThetaFlag: save the final soil-moisture state for possible reuse as an initial condition in a subsequent simulation [T/F].
+FinalThetaFlag = F
 
-# Time-step output switches [y/n].
-prt_stp_irr = y          # irrigation
-prt_stp_cap_rise = y     # capillary rise
-prt_stp_deep_perc = y    # deep percolation
-prt_stp_et_act = y       # actual evapotranspiration
-prt_stp_et_pot = y       # potential evapotranspiration
+# StartSimulation / EndSimulation: inclusive simulation dates [dd/mm/yyyy].
+StartSimulation = 01/01/2021
+EndSimulation = 31/12/2022
+
+# StartIrrSeason / EndIrrSeason: irrigation season [1...366]. Values specified by an individual irrigation-method file override these.
+StartIrrSeason = 91
+EndIrrSeason = 274
+
+# CapillaryFlag: enable capillary-rise simulation [T/F].
+CapillaryFlag = T
+
+# SoilUseVarFlag: allow soil use to vary between years [T/F].
+SoilUseVarFlag = T
 
 
-### 1. Input and output paths #########################################
+### 2. Input and output paths #########################################
 
 # OutputPath: folder in which simulation results are written.
 OutputPath = simout\\
@@ -62,29 +74,6 @@ IrrMethFileName = irrmethods.txt
 # WatSourPath: folder containing water-source input files.
 WatSourPath = wsources\\
 
-
-### 2. Simulation mode, period and conditions #########################
-
-# Mode: irrigation simulation mode [0...4].
-#   0 = no irrigation
-#   1 = USE mode
-#   2 = NEED mode; field-capacity target
-#   3 = NEED mode; fixed irrigation amount
-#   4 = Scheduled irrigation: dates and volumes read from file
-Mode = 3
-
-# InitialThetaFlag: read the initial soil-moisture state from an external
-# file [T/F]. When F, IdrAgra generates the initial condition internally.
-InitialThetaFlag = F
-
-# FinalThetaFlag: save the final soil-moisture state for possible reuse as
-# an initial condition in a subsequent simulation [T/F].
-FinalThetaFlag = T
-
-# StartSimulation / EndSimulation: inclusive simulation dates [dd/mm/yyyy].
-StartSimulation = 01/01/2021
-EndSimulation = 31/12/2022
-
 # Initial-condition input. Used when InitialThetaFlag = T.
 InitialConditionPath = geodata\\
 InitialCondition = IC_theta
@@ -93,11 +82,15 @@ InitialCondition = IC_theta
 FinalConditionPath = final_condition\\
 FinalCondition = FC_theta
 
-# CapillaryFlag: enable capillary-rise simulation [T/F].
-CapillaryFlag = T
-
-# SoilUseVarFlag: allow soil use to vary between years [T/F].
-SoilUseVarFlag = T
+# Water-source and irrigation-network input filenames. Most source/diversion
+# files are used by Mode 1; sched_irr_fn is used only by Mode 4.
+WatSources_fn = watsources.txt
+mon_sources_i_div_fn = monit_sources_i.txt
+mon_sources_ii_div_fn = monit_sources_ii.txt
+int_reuse_div_fn = int_reuse.txt
+cr_sources_list_fn = cr_sources.txt
+IrrDistr_list_fn = irr_districts.txt
+sched_irr_fn = scheduled_irrigation.txt
 
 
 ### 3. Meteorology, land use, and sowing #############################
@@ -105,8 +98,7 @@ SoilUseVarFlag = T
 # MeteoStatTotNum: total number of meteorological stations.
 MeteoStatTotNum = 2
 
-# MeteoStatWeightNum: number of nearest stations used in the weighted
-# meteorological/phenological calculations.
+# MeteoStatWeightNum: number of nearest stations used in the weighted meteorological/phenological calculations.
 MeteoStatWeightNum = 2
 
 # Whether simulation cells receive interpolated weather data (T, default&recommended) or the closest station's value (F, sometimes useful for rainfall).
@@ -119,19 +111,17 @@ InterpolateRadiation = T
 # RandSowDaysSym: shape of the sowing-date randomization window.
 RandSowDaysSym = symmetric
 
-# RandSowDaysWind: half-width or extent, in days, of the sowing-date
-# randomization window.
+# RandSowDaysWind: half-width or extent, in days, of the sowing-date randomization window.
 RandSowDaysWind = 3
 
 # AggressiveSowing: harvest a standing crop early when necessary to sow the next crop in the rotation [T/F].
 AggressiveSowing = F
 
-# Repeatable: use a repeatable random sequence, allowing identical results
-# across equivalent runs [T/F].
+# Repeatable: use a repeatable sequence for sowing randomization, allowing identical results across equivalent runs [T/F].
 Repeatable = T
 
-# Forecast_day: forecast horizon or reference day used by forecast-related
-# calculations.
+# Forecast_day: days the rain forecast should look into the future when deciding whether an irrigation is unnecessary
+# Note: "0" still uses the current day's rain; to turn forecast off, use any negative value (e.g. "-1").
 Forecast_day = 1
 
 
@@ -177,36 +167,36 @@ zEvap = 0.10
 # zRoot: transpirative/root-zone depth [m].
 zRoot = 0.90
 
-# LambdaCN: initial-abstraction ratio used by the Curve Number runoff
-# formulation [-].
+# LambdaCN: initial-abstraction ratio used by the Curve Number runoff formulation [-].
 LambdaCN = 0.20
 
-# lim_prec: minimum precipitation threshold used by rainfall/runoff
-# calculations [mm].
+# lim_prec: minimum precipitation threshold used by rainfall/runoff calculations [mm].
 lim_prec = 0.10
 
 # h_maxpond: general/out-of-season maximum surface-ponding depth [mm].
-# During the irrigation season, irrigation-method values override this value.
+# During the irrigation season, optional irrigation-method values override this value.
 h_maxpond = 30.0
 
-# fc_ratio: field-capacity target multiplier [-]. Used only in Mode 2;
-# changing it has no effect in this demo while Mode = 1.
+# fc_ratio: field-capacity target multiplier [-]. Used only in Mode 2.
 fc_ratio = 1.0
 
 
-### 6. Irrigation season and source files ############################
+### 6. Output controls ################################################
 
-# StartIrrSeason / EndIrrSeason: default irrigation-method season [1...366].
-# Values specified by an individual irrigation-method file override these.
-StartIrrSeason = 91
-EndIrrSeason = 274
+# prt_all: master switch for the complete standard output set [y/n].
+# Individual switches below may be used to enable selected outputs when
+# prt_all = n.
+prt_all = n
 
-# Water-source and irrigation-network input filenames. Most source/diversion
-# files are used by Mode 1; sched_irr_fn is used only by Mode 4.
-WatSources_fn = watsources.txt
-mon_sources_i_div_fn = monit_sources_i.txt
-mon_sources_ii_div_fn = monit_sources_ii.txt
-int_reuse_div_fn = int_reuse.txt
-cr_sources_list_fn = cr_sources.txt
-IrrDistr_list_fn = irr_districts.txt
-sched_irr_fn = scheduled_irrigation.txt
+# prt_annual: print annual summaries [y/n].
+prt_annual = y
+
+# prt_yield: print crop-yield output [y/n].
+prt_yield = y
+
+# Time-step output switches [y/n].
+prt_stp_irr = y          # irrigation
+prt_stp_cap_rise = y     # capillary rise
+prt_stp_deep_perc = y    # deep percolation
+prt_stp_et_act = y       # actual evapotranspiration
+prt_stp_et_pot = y       # potential evapotranspiration
