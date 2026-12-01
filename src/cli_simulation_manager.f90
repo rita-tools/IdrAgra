@@ -555,6 +555,9 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 fact_n2_use = theta2_rice%n_2
             end where
 
+            ! Carry yesterday's retained ponding into the first hour
+            wat_bal_hour%inten%h_pond0 = bal_old%h_pond
+
             hr_loop: do hour = 1,24
                 ! init the hourly water-balance variables to zero
                 wat_bal_hour = 0.0D0
@@ -567,9 +570,6 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 if(hour==1) then
                     call b1_no_iter_eva(pheno,meteo, pars%sim%h_prec_lim, wat, fw_day, fw_irr, pars%irr%f_w, fc, &
                                         h_irr_sum, f_interception, info_spat%domain, bal_old, fw_old)
-                    wat_bal_hour%inten%h_pond0 = 0.
-                    !%CG% 2024-03-29 add total ponding to the first hour
-                    wat_bal_hour%esten%h_inf = wat_bal_hour%esten%h_inf + bal_old%h_pond
                 end if
 
                 ! compute water balance for each cells
