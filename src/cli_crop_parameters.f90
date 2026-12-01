@@ -475,6 +475,12 @@ subroutine fill_missing_curve(values, abscissa)
             values(idx) = values(start_idx) + slope*(x(idx) - x(start_idx))
         end do
     end do
+
+    ! A trailing '*' means that the last specified value remains in effect.
+    if (n_known > 0) then
+        start_idx = known(n_known)
+        values(start_idx + 1:) = values(start_idx)
+    end if
 end subroutine fill_missing_curve
 
 function crop_name_from_filename(file_name) result(crop_name)
