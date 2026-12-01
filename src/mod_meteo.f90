@@ -344,7 +344,7 @@ subroutine read_meteo_data(info_meteo,current_doy,res_surf, forecast_day)
     real(dp),intent(in)::res_surf ! surface resistance
     real(dp) :: dummy(3) = 0.0D0
 
-    integer::i, ii
+    integer::i, ii, forecast_records_scanned
     integer::IOstatus
 
     do i=1,size(info_meteo)
@@ -354,12 +354,15 @@ subroutine read_meteo_data(info_meteo,current_doy,res_surf, forecast_day)
         ! Negative forecast_day disables cumulative precipitation.
         info_meteo(i)%P_cum = 0.0_dp
         if (forecast_day >= 0) info_meteo(i)%P_cum = info_meteo(i)%P
+        forecast_records_scanned = 0
         do ii=1,forecast_day
+            forecast_records_scanned = forecast_records_scanned + 1
             read(info_meteo(i)%unit,*,iostat=IOstatus) dummy
+            if (IOstatus /= 0) exit
             info_meteo(i)%P_cum = info_meteo(i)%P_cum + dummy(3)
         end do
         ! go back
-        do ii=1,forecast_day
+        do ii=1,forecast_records_scanned
             backspace(info_meteo(i)%unit,iostat=IOstatus)
         end do
 
