@@ -1,5 +1,5 @@
 module cli_simulation_manager
-use mod_date, only: date, month_lengths, days_in_year, days_between_dates, advance_calendar_date, day_of_week
+use mod_date, only: date, month_lengths, days_in_year, days_between_dates, advance_calendar_date, day_of_week, date_to_string
 use mod_utility, only: dp, get_value_index, get_uniform_sample, itoa, join_path
 use mod_parameters
 use mod_grid, only: grid_i, read_grid, write_grid, print_mat_as_grid, overlay_domain, bound, id_to_par, set_default_par
@@ -705,7 +705,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
             call accumulate_daily_yield(crop_yield_state, pheno, crops, meteo, bal, info_spat%domain)
             call finalize_harvested_yield(crop_yield_state, yield, pheno, crops, pars%sim%co2_conc(year_idx), info_spat%domain)
 
-            call write_daily_output (doy, meteo, info_meteo, pheno, h_irr_sum, bal, bal_old, info_spat,               &
+            call write_daily_output (current, doy, meteo, info_meteo, pheno, h_irr_sum, bal, bal_old, info_spat,      &
                                    & pars, wat, wat_bal_hour, fw_day, fw_old, esp_perc, out_cn, out_cn_day, h_bypass, &
                                    & coll_irr, priv_irr, out_tbl_list, pars%sim%mode, pars%sim%f_out_cells, pars%sim  )
 
@@ -1023,11 +1023,12 @@ subroutine update_water_table(pars, info_spat, boundaries, year, doy)
     end where
 end subroutine update_water_table
 
-subroutine write_daily_output(doy, meteo, info_meteo, pheno, h_irr_sum, balance, balance_old,    &
+subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_irr_sum, balance, balance_old,    &
                             & info_spat, pars, wat, wat_bal_hour, fw, fw_old, esp_perc, out_cn,  &
                             & out_cn_day, h_bypass, coll_irr, priv_irr, out_tbl, mode, cells, sim)
     ! write daily output for each control cells
-   integer, intent(in):: doy
+    type(date), intent(in) :: calendar_date
+    integer, intent(in):: doy
     type(meteo_mat), intent(in):: meteo
     type(meteo_info), dimension(:), intent(in):: info_meteo
     type(crop_pars_matrices), intent(in):: pheno
@@ -1107,6 +1108,17 @@ subroutine write_daily_output(doy, meteo, info_meteo, pheno, h_irr_sum, balance,
                         & ';', info_spat%h_maxpond%mat(xx,yy)
                 case default
             end select
+        end do
+
+        do i=1,size(out_tbl%cell_pheno)
+            xx=out_tbl%cell_pheno(i)%coord%row
+            yy=out_tbl%cell_pheno(i)%coord%col
+            write(out_tbl%cell_pheno(i)%file%unit,*) date_to_string(calendar_date), &
+                & ';',pheno%crop_id(xx,yy),';',pheno%crop_age_days(xx,yy), &
+                & ';',pheno%gdd(xx,yy),';',pheno%vern_days(xx,yy), &
+                & ';',pheno%pheno_stage(xx,yy),';',pheno%k_cb(xx,yy),';',pheno%lai(xx,yy), &
+                & ';',pheno%h(xx,yy),';',pheno%d_r(xx,yy),';',pheno%cn_day(xx,yy),';',pheno%f_c(xx,yy), &
+                & ';',pheno%RF_e(xx,yy),';',pheno%RF_t(xx,yy),';',pheno%p_day(xx,yy),';',pheno%r_stress(xx,yy)
         end do
     end if
 
