@@ -652,6 +652,7 @@ subroutine read_all_irr_methods(xml, debug)
                         do i = 1, xml%sim%n_irr_meth
                             xml%irr%met(i)%irr_starts = xml%sim%start_irr_season
                             xml%irr%met(i)%irr_ends = xml%sim%end_irr_season
+                            xml%irr%met(i)%h_maxpond = xml%sim%h_maxpond
                         end do
                     case ('list')
                         tablestart = line
