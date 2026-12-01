@@ -126,8 +126,9 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
     h_irr = 0.
     ! the irrigation event is estimated only during the irrigation season
     h_irr_temp = 0.
-            
-    where(pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. meteo%P_cum <h_prec_lim) ! %EAC20261113: add control forecasted rain%
+
+    where(pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. &
+        & (is_rice_paddy .or. meteo%P_cum < h_prec_lim)) ! %EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
         !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
         where(is_rice_paddy)
             ! %CG% add water to fill soil, ponding and ET
@@ -181,7 +182,8 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
     end if
 
     !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
-    where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. meteo%P_cum <h_prec_lim) !%EAC20261113: add control forecasted rain%
+    where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. &
+         & (is_rice_paddy .or. meteo%P_cum <h_prec_lim)) !%EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
         where (is_rice_paddy)
             h_irr_temp = (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot)/(info_spat%eff_met%mat)
 
