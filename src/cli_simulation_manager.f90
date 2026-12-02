@@ -466,9 +466,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     !if (doy==pars%sim%end_irr_season) irr_units(:)%q_surplus = 0
 
                 case (2) ! NEED mode with field capacity target
-                    call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                          & theta2_rice%k_sat_2, is_rice_paddy, pars%sim%fc_ratio, &
-                                          & meteo,pars%sim%h_prec_lim)
+                    call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, &
+                                          & is_rice_paddy, pars%sim%fc_ratio, meteo, pars%sim%h_lim_forecast            )
                     ! if outside the irrigation period, set irrigation height to zero
                     do z=1, pars%sim%n_irr_meth
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
@@ -476,9 +475,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     irr_loss = 0. ! not consider irrigation losses
 
                 case (3) ! NEED mode with fixed volume
-                    call irrigation_need_fixed(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                             & theta2_rice%k_sat_2, is_rice_paddy, wat%layer(2)%h_sat, &
-                                             & meteo,pars%sim%h_prec_lim)
+                    call irrigation_need_fixed(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, &
+                                             & is_rice_paddy, wat%layer(2)%h_sat, meteo,pars%sim%h_lim_forecast            )
                     ! update irrigation losses
                     call calc_irrigation_losses(a_loss, b_loss, c_loss, meteo%Wind_vel, 0.5*(meteo%T_max+meteo%T_min),irr_loss)
                     ! if outside the irrigation period, set irrigation height to zero
@@ -568,7 +566,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 end where
                 ! calculate parameters for evaporation that remain constant during the day
                 if(hour==1) then
-                    call b1_no_iter_eva(pheno,meteo, pars%sim%h_prec_lim, wat, fw_day, fw_irr, pars%irr%f_w, fc, &
+                    call b1_no_iter_eva(pheno,meteo, pars%sim%h_lim_wetting, wat, fw_day, fw_irr, pars%irr%f_w, fc, &
                                         h_irr_sum, f_interception, info_spat%domain, bal_old, fw_old)
                 end if
 

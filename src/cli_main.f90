@@ -310,6 +310,7 @@ print *, 'InterpolateHumidity = ', xml%sim%interpolate_hum
 print *, 'InterpolateWind = ', xml%sim%interpolate_wind
 print *, 'InterpolateRadiation = ', xml%sim%interpolate_rad
 print *, 'forecast_day = ', xml%sim%forecast_day
+print *, 'h_lim_forecast = ', xml%sim%h_lim_forecast
 print *, 'zEvap = ', xml%depth%ze_fix
 print *, 'zRoot = ', xml%depth%zr_fix
 print *, 'LambdaCN = ', xml%sim%lambda_cn

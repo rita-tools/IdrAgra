@@ -110,11 +110,12 @@ type simulation
     real(dp),dimension(:),allocatable :: co2_conc ! annual atmospheric CO2 [ppm]
     real(dp), dimension(2,2) :: quantiles = reshape([0.575118, 0.472116, 8.026400, 7.706101], [2,2])
     real(dp) :: lambda_cn = 0.2                 ! lambda parameters for curve number [-]
-    real(dp) :: h_prec_lim = 5.0                ! minimum meaningful precipitation [mm]
-
+    real(dp) :: h_lim_wetting = 5.0             ! rain threshold for treating the full soil surface as wetted [mm]
+                                                ! %PS%: FAO56 prescribes "0.2 × ET₀" so 1 feels more reasonable than 5. We could also consider making this dynamic with ET0.
     type(date) :: start               ! defaults to the weather-series start date
     type(date) :: end                 ! defaults to the weather-series end date
     integer :: forecast_day = 0                 ! number of days to use to cumulate precipitation
+    real(dp) :: h_lim_forecast = 5.0            ! Amount of rain that prevents irrigation if forecasted [mm]
     real(dp) :: h_maxpond = 0.0D0               ! overall maximum pond (mm). It will replaced by irrigation method
     real(dp) :: fc_ratio = 1.0D0                ! fraction of FC to fill with irrigation
 

@@ -123,6 +123,8 @@ Repeatable = T
 # Forecast_day: days the rain forecast should look into the future when deciding whether an irrigation is unnecessary
 # Note: "0" still uses the current day's rain; to turn forecast off, use any negative value (e.g. "-1").
 Forecast_day = 1
+# h_lim_forecast: cumulative amount of rain that prevents irrigation if forecasted [mm]
+h_lim_forecast = 10.0
 
 
 ### 4. Periodic output ################################################
@@ -170,8 +172,8 @@ zRoot = 0.90
 # LambdaCN: initial-abstraction ratio used by the Curve Number runoff formulation [-].
 LambdaCN = 0.20
 
-# lim_prec: minimum precipitation threshold used by rainfall/runoff calculations [mm].
-lim_prec = 0.10
+# h_lim_wetting: rain threshold for treating the full soil surface as wetted [mm].
+h_lim_wetting = 1.0
 
 # h_maxpond: general/out-of-season maximum surface-ponding depth [mm].
 # During the irrigation season, optional irrigation-method values override this value.

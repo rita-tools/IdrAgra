@@ -108,7 +108,8 @@ subroutine update_adj_perco_parameters(info_spat, matrice_irr, day_from_irr, adj
 
 end subroutine
 
-subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, eff_rain, xrice_ksat, is_rice_paddy, h_sat2, meteo,h_prec_lim)
+subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, eff_rain, &
+                               & xrice_ksat, is_rice_paddy, h_sat2, meteo,h_lim_forecast  )
     ! calculate irrigation needs at field capacity and fixed volume (defined by irrigation methods)
    real(dp),dimension(:,:,:),intent(out)::h_irr
     type(spatial_info),intent(in)::info_spat
@@ -120,7 +121,7 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
     real(dp),dimension(:,:),intent(in)::h_sat2
     real(dp),dimension(size(info_spat%domain%mat,1),size(info_spat%domain%mat,2))::h_irr_temp
     type(meteo_mat), intent(in) :: meteo
-    real(dp),intent(in):: h_prec_lim
+    real(dp), intent(in) :: h_lim_forecast
     integer::i,j
     ! init
     h_irr = 0.
@@ -128,7 +129,7 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
     h_irr_temp = 0.
 
     where(pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. &
-        & (is_rice_paddy .or. meteo%P_cum < h_prec_lim)) ! %EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
+        & (is_rice_paddy .or. meteo%P_cum < h_lim_forecast)) !%EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
         !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
         where(is_rice_paddy)
             ! %CG% add water to fill soil, ponding and ET
@@ -143,8 +144,6 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
         end where
     end where
 
-    !if (h_irr_temp(1,1)>0) print *,'meteo%P_cum',meteo%P_cum(1,1)
-
     call irrigate_rice(h_irr_temp,pheno,eff_rain,xrice_ksat,is_rice_paddy)
 
     ! split the irrigation matrix for each irrigation method
@@ -155,7 +154,8 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
 
 end subroutine irrigation_need_fixed
 
-subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff_rain, xrice_ksat, is_rice_paddy, fc_ratio, meteo, h_prec_lim)
+subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff_rain,  &
+                            & xrice_ksat, is_rice_paddy, fc_ratio, meteo, h_lim_forecast)
     ! calculate irrigation needs at field capacity
    real(dp),dimension(:,:,:),intent(out)::h_irr
     type(spatial_info),intent(in)::info_spat
@@ -169,8 +169,8 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
     real(dp),intent(in)::fc_ratio ! fraction of FC to use as target
     logical, save :: rice_fc_warning_shown = .false.
     type(meteo_mat), intent(in) :: meteo
-    real(dp),intent(in):: h_prec_lim
-    
+    real(dp), intent(in) :: h_lim_forecast
+
     ! init
     h_irr = 0.
     h_irr_temp = 0.
@@ -183,7 +183,7 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
 
     !!! %RR% %CG% %EAC% %AB% (feb-23) network efficiency no more considered in need mode [info_spat%eff_rete%mat]
     where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. &
-         & (is_rice_paddy .or. meteo%P_cum <h_prec_lim)) !%EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
+         & (is_rice_paddy .or. meteo%P_cum < h_lim_forecast)) !%EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
         where (is_rice_paddy)
             h_irr_temp = (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot)/(info_spat%eff_met%mat)
 

@@ -296,6 +296,8 @@ subroutine read_sim_parameters(file_xml, xml, reckless)
                         end if
                     case ('forecast_day') ! Number days to consider for cumulative precipitation
                         read(buffer, *, iostat=ios)xml%sim%forecast_day
+                    case ('h_lim_forecast') ! Amount of rain that prevents irrigation if forecasted [mm]
+                        read(buffer, *, iostat=ios)xml%sim%h_lim_forecast
                     ! parameter for percolation booster
                     case ('01q_eva')  ! 10° percentile of the first layer
                         read(buffer, *, iostat=ios)xml%sim%quantiles(1,1)
@@ -309,8 +311,8 @@ subroutine read_sim_parameters(file_xml, xml, reckless)
                         read(buffer, *, iostat=ios)xml%sim%start_irr_season
                     case ('endirrseason') ! end doy of irrigation season
                         read(buffer, *, iostat=ios)xml%sim%end_irr_season
-                    case ('lim_prec') ! Minimum meaningfull precipitation
-                        read(buffer, *, IOSTAT=ios)xml%sim%h_prec_lim
+                    case ('h_lim_wetting', 'lim_prec') ! lim_prec retained as a legacy alias
+                        read(buffer, *, IOSTAT=ios)xml%sim%h_lim_wetting
                     case ('zevap') ! Ze_fix: thickness of the first layer
                         read(buffer, *, iostat=ios)xml%depth%ze_fix
                     case ('zroot') ! Zr_fix: default thickness of the second layer
