@@ -41,6 +41,7 @@ type output_table_list
     type(cell_output),dimension(:),pointer::cell_info       ! pedo-hydrological parameters of the sampled cell
     type(cell_output),dimension(:),pointer::cell_conv       ! model resolution convergence
     type(cell_output),dimension(:),pointer::prod_info       ! productivity and crop parameters
+    type(cell_output),dimension(:),pointer::cell_pheno      ! daily crop phenology outputs
     type(cell_output),dimension(:),pointer::cell_eva        ! evaporation process outputs
     type(cell_output),dimension(:),pointer::cell_cn         ! CN & runoff process outputs
 end type output_table_list
@@ -185,7 +186,8 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
                     select case (label)
                         case ('ncells')
                             read (buffer, *, iostat = ios) n_cells
-                            allocate(out_tbl_list%sample_cells(n_cells),out_tbl_list%cell_info(n_cells),out_tbl_list%prod_info(n_cells))
+                            allocate(out_tbl_list%sample_cells(n_cells),out_tbl_list%cell_info(n_cells), &
+                                & out_tbl_list%prod_info(n_cells),out_tbl_list%cell_pheno(n_cells))
                             if (sim%prt_cell_convergence=='y') allocate(out_tbl_list%cell_conv(n_cells))
                             if (sim%prt_cell_evaporation=='y') allocate(out_tbl_list%cell_eva(n_cells))
                             if (sim%prt_cell_runoff=='y') allocate(out_tbl_list%cell_cn(n_cells))
@@ -219,6 +221,8 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
         out_tbl_list%cell_info%coord%col=out_tbl_list%sample_cells%coord%col
         out_tbl_list%prod_info%coord%row=out_tbl_list%sample_cells%coord%row
         out_tbl_list%prod_info%coord%col=out_tbl_list%sample_cells%coord%col
+        out_tbl_list%cell_pheno%coord%row=out_tbl_list%sample_cells%coord%row
+        out_tbl_list%cell_pheno%coord%col=out_tbl_list%sample_cells%coord%col
 
         ! save file header and connect to the control cell
         do i=1,size(out_tbl_list%sample_cells)
@@ -266,6 +270,18 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
             out_tbl_list%prod_info(i)%file%fn =trim(adjustl(yr))//'_cellparameters_'//trim(adjustl(row_str)) &
                 & //'_'//trim(adjustl(col_str))//'.csv'
             call init_cell_output_file(out_tbl_list%prod_info(i)%file%unit,trim(path)//trim(adjustl(out_tbl_list%prod_info(i)%file%fn)), 'input files')
+        end do
+
+        ! Daily crop phenology in one place for debugging and downstream analysis.
+        do i=1,size(out_tbl_list%cell_pheno)
+            write(row_str,*)out_tbl_list%cell_pheno(i)%coord%row
+            write(col_str,*)out_tbl_list%cell_pheno(i)%coord%col
+            out_tbl_list%cell_pheno(i)%file%fn = trim(adjustl(yr))//'_phenology_'//trim(adjustl(row_str)) &
+                & //'_'//trim(adjustl(col_str))//'.csv'
+            call init_cell_output_file(out_tbl_list%cell_pheno(i)%file%unit, &
+                & trim(path)//trim(adjustl(out_tbl_list%cell_pheno(i)%file%fn)), &
+                & 'date; crop_id; crop_age_days; gdd; vern_days; pheno_stage; kcb; lai; height_m; root_depth_m; '// &
+                & 'cn; cover_fraction; RF_e; RF_t; p_day; r_stress')
         end do
 
         ! convergence log
@@ -465,12 +481,13 @@ subroutine close_cell_output_by_year(out_tbl_list, mode, f_cell_exists, sim, n_n
             close(out_tbl_list%sample_cells(i)%file%unit)
             close(out_tbl_list%cell_info(i)%file%unit)
             close(out_tbl_list%prod_info(i)%file%unit)
+            close(out_tbl_list%cell_pheno(i)%file%unit)
             if (sim%prt_cell_convergence=='y') close(out_tbl_list%cell_conv(i)%file%unit)
             if (sim%prt_cell_evaporation=='y') close(out_tbl_list%cell_eva(i)%file%unit)
             if (sim%prt_cell_runoff=='y') close(out_tbl_list%cell_cn(i)%file%unit)
         end do
 
-        deallocate(out_tbl_list%sample_cells,out_tbl_list%cell_info,out_tbl_list%prod_info)
+        deallocate(out_tbl_list%sample_cells,out_tbl_list%cell_info,out_tbl_list%prod_info,out_tbl_list%cell_pheno)
         if (sim%prt_cell_convergence=='y') deallocate(out_tbl_list%cell_conv)   !to re-allocate them the year after
         if (sim%prt_cell_evaporation=='y') deallocate(out_tbl_list%cell_eva)
         if (sim%prt_cell_runoff=='y')deallocate(out_tbl_list%cell_cn)

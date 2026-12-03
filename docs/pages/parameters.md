@@ -340,6 +340,14 @@ across equivalent runs [T/F].
 Forecast_day: forecast horizon or reference day used by forecast-related  
 calculations.
 
+### `h_lim_forecast`
+
+:::{container} parameter-summary
+**Type:** Real  ·  **Default:** `5.0`  ·  **Unit:** mm
+:::
+
+Cumulative forecast precipitation at or above this threshold prevents irrigation in NEED modes. Flooded rice ignores this threshold.
+
 (parameter-periodic-output)=
 {.parameter-list-group}
 ## Periodic output
@@ -445,14 +453,14 @@ zRoot: transpirative/root-zone depth [m].
 LambdaCN: initial-abstraction ratio used by the Curve Number runoff  
 formulation [-].
 
-### `lim_prec`
+### `h_lim_wetting`
 
 :::{container} parameter-summary
 **Type:** Real  ·  **Default:** `5.0`  ·  **Unit:** mm
 :::
 
-lim_prec: minimum precipitation threshold used by rainfall/runoff  
-calculations [mm].
+Rain threshold for treating the full soil surface as wetted in the soil evaporation calculation [mm].
+The former key `lim_prec` remains accepted as a legacy alias.
 
 (parameter-h-maxpond)=
 ### `h_maxpond`

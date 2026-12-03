@@ -1,4 +1,4 @@
-Ksat_II = 0.40
+Ksat_II = 0.04
 N_II = 9.00
 ThetaII_FC = 0.300
 ThetaII_r = 0.070

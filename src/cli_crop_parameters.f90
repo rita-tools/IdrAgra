@@ -186,7 +186,7 @@ subroutine initialize_bare_soil(bare_soil)
     bare_soil%gdd = 0._dp
     bare_soil%k_cb = 0._dp
     bare_soil%height = 0._dp
-    bare_soil%root_depth = 0._dp
+    bare_soil%root_depth = 1._dp
     bare_soil%lai = 0._dp
     bare_soil%cn_value = 0._dp
     bare_soil%cover_fraction = 0._dp
@@ -475,6 +475,12 @@ subroutine fill_missing_curve(values, abscissa)
             values(idx) = values(start_idx) + slope*(x(idx) - x(start_idx))
         end do
     end do
+
+    ! A trailing '*' means that the last specified value remains in effect.
+    if (n_known > 0) then
+        start_idx = known(n_known)
+        if (start_idx < size(values)) values(start_idx + 1:) = values(start_idx)
+    end if
 end subroutine fill_missing_curve
 
 function crop_name_from_filename(file_name) result(crop_name)

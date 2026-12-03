@@ -1,6 +1,5 @@
 .vscode/launch.json
-obj/*.mod
-obj/*.o
+obj/
 assets
 release
 demo/simout/**
@@ -11,3 +10,5 @@ demo/simout/**
 docs/_build/
 __pycache__/
 **/__pycache__
+my_Makefile
+Makefile.local

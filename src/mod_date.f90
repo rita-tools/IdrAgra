@@ -145,12 +145,12 @@ function annual_period_end(start_date) result(end_date)
     end_date%weekday = day_of_week(end_date%day, end_date%month, end_date%year)
 end function annual_period_end
 
-! Format a calendar date as dd/mm/yyyy.
+! Format a calendar date in ISO 8601 order (yyyy-mm-dd)
 function date_to_string(calendar_date) result(string)
     type(date), intent(in) :: calendar_date
     character(len=10) :: string
 
-    write(string, '(I2.2,"/",I2.2,"/",I4.4)') calendar_date%day, calendar_date%month, calendar_date%year
+    write(string, '(I4.4,"-",I2.2,"-",I2.2)') calendar_date%year, calendar_date%month, calendar_date%day
 end function date_to_string
 
 ! Count elapsed Gregorian calendar days before and within the supplied date.

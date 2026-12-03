@@ -1,0 +1,46 @@
+# Flooded rice
+SowingDate_min	= 113	# minimum sowing date (1-366)
+SowingDelay_max	= 14	# maximum number of days allowed for sowing after SowingDate_min
+HarvestDate_max	= 300	# maximum harvest date (1-366)
+HarvNum_max	= 1	# maximum number of harvest/cuts per year
+CropsOverlap	= 7	# minimum number of days between two subsequent crops
+Tsowing		= 11	# minimum sowing temperature [deg C]
+Tdaybase	= 12	# minimum temperature for crop growth [deg C]
+Tcutoff		= 35	# maximum temperature for crop growth [deg C]
+Vern		= 0	# response to vernalization [1=Yes, 0=No]
+Tv_min		= 3	# minimum temperature for optimal vernalization [deg C]
+Tv_max		= 10	# maximum temperature for optimal vernalization [deg C]
+VFmin		= 0	# vernalization factor at the start of the process [-]
+Vstart		= 10	# days required for vernalization to start
+Vend		= 50	# days required for vernalization to end
+Vslope		= 7	# vernalization curve parameter
+ph_r		= 0	# photoperiod response [0=neutral, 1=long-day, 2=short-day]
+daylength_if	= 8	# insensitive photoperiod threshold [h]
+daylength_ins	= 20	# fully sensitive photoperiod threshold [h]
+WP		= 0.18	# biomass water productivity [t/ha]
+fsink		= 0.1	# crop sink strength coefficient
+Tcrit_HS	= 35	# critical heat-stress temperature [deg C]
+Tlim_HS		= 45	# limiting heat-stress temperature [deg C]
+HI		= 0.43	# harvest index
+kyT		= 2.00	# water-stress coefficient for the full cycle
+ky1		= 1.00	# water-stress coefficient for the initial stage
+ky2		= 2.00	# water-stress coefficient for the development stage
+ky3		= 2.50	# water-stress coefficient for the mid stage
+ky4		= 1.00	# water-stress coefficient for the end stage
+pRAW		= 0.35	# readily available water fraction
+aInterception	= 0.6	# interception coefficient
+cl_CN		= 7	# curve-number class; 7 identifies flooded rice
+Irrigation	= 1	# irrigated crop
+
+RFt = 0.6
+
+# GDD [deg C], Kcb, LAI, height [m], root depth [m], CN, cover, stress resistance, Ky
+GDD	Kcb	LAI	Hc	Sr	CN	fc	r_stress	Ky
+34	0	0	0	0.2	*	*	0	*
+35	1	0.02	0.01	0.3	*	*	0	*
+180	1	0.3	0.2	0.3	*	*	0	*
+530	1.15	4	0.6	0.4	*	*	0	*
+660	*	4.7	0.7	*	*	*	0	*
+1150	1.15	4.4	0.7	0.4	*	*	0	*
+1450	0.55	3.5	0.65	0.4	*	*	1	*
+endTable

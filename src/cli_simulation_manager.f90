@@ -1,5 +1,5 @@
 module cli_simulation_manager
-use mod_date, only: date, month_lengths, days_in_year, days_between_dates, advance_calendar_date, day_of_week
+use mod_date, only: date, month_lengths, days_in_year, days_between_dates, advance_calendar_date, day_of_week, date_to_string
 use mod_utility, only: dp, get_value_index, get_uniform_sample, itoa, join_path
 use mod_parameters
 use mod_grid, only: grid_i, read_grid, write_grid, print_mat_as_grid, overlay_domain, bound, id_to_par, set_default_par
@@ -148,7 +148,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 if(info_spat%backup_domain%mat(i,j)/=info_spat%backup_domain%header%nan) then !%PS% changed from %domain to %backup_domain to avoid problems with cells that are not simulated in the first year but become part of the active domain later
                     dir_meteo(i,j,k) = get_value_index(info_meteo%station_id, dir_meteo(i,j,k))
                     if (dir_meteo(i,j,k)==0) then
-                        print*,"The weather station with ID", int(info_spat%weight_ws(k)%mat(i,j)), &
+                        print*,"The weather station with ID in meteo map ",k," and cell (",i,",",j,")", int(info_spat%weight_ws(k)%mat(i,j)), &
                              & "cannot be found in the meteorological stations list. Execution will be aborted..."
                         stop
                     end if
@@ -334,23 +334,14 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 bal%lyr(1)%thickness = pars%depth%ze_fix
 
                 where(info_spat%domain%mat /= info_spat%domain%header%nan)
-                    ! Layer depths inizialization - to calculate h_soil and t_soil
-                    ! Comparing root zone to evaporative layer depth
-                    where(pheno%d_r > pars%depth%ze_fix)
-                        bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                    else where
-                        bal%lyr(2)%thickness = pars%depth%zr_fix
+                    !%PS%: update lyr2s' thicknesses according to root depth
+                    bal%lyr(2)%thickness = pars%depth%zr_fix ! defaults to 90 cm
+                    where(pheno%is_real_crop)
+                        bal%lyr(2)%thickness = max(0._dp, pheno%d_r - pars%depth%ze_fix)
                     end where
-                    ! ###################################### %PS%, todo: this is the correct way. #######################################
-                    ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
-                    !wat_bal2%d_t = pars%depth%zr_fix
-                    !where(pheno%is_real_crop)
-                    !    wat_bal2%d_t = max(0._dp, pheno%d_r - pars%depth%ze_fix)
-                    ! ###################################################################################################################
-
                     ! Soil water content inizialization [mm]
                     bal%lyr(1)%h_soil = info_spat%theta(1)%old%mat*1000._dp*pars%depth%ze_fix
-                    bal%lyr(2)%h_soil = info_spat%theta(2)%old%mat*1000._dp*bal_old%lyr(2)%thickness
+                    bal%lyr(2)%h_soil = info_spat%theta(2)%old%mat*1000._dp*bal%lyr(2)%thickness
                     ! Soil water content inizialization [m3/m3]
                     bal%lyr(1)%t_soil = info_spat%theta(1)%old%mat
                     bal%lyr(2)%t_soil = info_spat%theta(2)%old%mat
@@ -371,18 +362,11 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     pheno%d_r = info_spat%wat_tab%mat
                 end where
 
-                ! Layer depths update as a function of d_r (phenological parameter - root depth)
-                where(pheno%d_r > pars%depth%ze_fix)
-                    bal%lyr(2)%thickness = pheno%d_r - pars%depth%ze_fix
-                else where
-                    bal%lyr(2)%thickness = pars%depth%zr_fix
+                !%PS%: update lyr2s' thicknesses according to root depth
+                bal%lyr(2)%thickness = pars%depth%zr_fix ! defaults to 90 cm
+                where(pheno%is_real_crop)
+                    bal%lyr(2)%thickness = max(0._dp, pheno%d_r - pars%depth%ze_fix)
                 end where
-                ! ###################################### %PS%, todo: this is the correct way. #######################################
-                ! ## However, using this leads to a spike in early season irrigation events, rising total irrigation amount by 10% ##
-                !wat_bal2%d_t = pars%depth%zr_fix
-                !where(pheno%is_real_crop)
-                !    wat_bal2%d_t = max(0._dp, pheno%d_r - pars%depth%ze_fix)
-                ! ###################################################################################################################
 
                 ! Distance (mm) between rootzone and water table (influences capillary uptake)
                 bal%depth_under_rz = max(0._dp, info_spat%wat_tab%mat - bal%lyr(1)%thickness - bal%lyr(2)%thickness)
@@ -507,8 +491,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     !if (doy==pars%sim%end_irr_season) irr_units(:)%q_surplus = 0
 
                 case (2) ! NEED mode with field capacity target
-                    call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                          & theta2_rice%k_sat_2, is_rice_paddy, pars%sim%fc_ratio  )
+                    call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, &
+                                          & is_rice_paddy, pars%sim%fc_ratio, meteo, pars%sim%h_lim_forecast            )
                     ! if outside the irrigation period, set irrigation height to zero
                     do z=1, pars%sim%n_irr_meth
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
@@ -516,8 +500,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     irr_loss = 0. ! not consider irrigation losses
 
                 case (3) ! NEED mode with fixed volume
-                    call irrigation_need_fixed(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, &
-                                             & theta2_rice%k_sat_2, is_rice_paddy, wat%layer(2)%h_sat )
+                    call irrigation_need_fixed(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, &
+                                             & is_rice_paddy, wat%layer(2)%h_sat, meteo,pars%sim%h_lim_forecast            )
                     ! update irrigation losses
                     call calc_irrigation_losses(a_loss, b_loss, c_loss, meteo%Wind_vel, 0.5*(meteo%T_max+meteo%T_min),irr_loss)
                     ! if outside the irrigation period, set irrigation height to zero
@@ -594,6 +578,9 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 fact_n2_use = theta2_rice%n_2
             end where
 
+            ! Carry yesterday's retained ponding into the first hour
+            wat_bal_hour%inten%h_pond0 = bal_old%h_pond
+
             hr_loop: do hour = 1,24
                 ! init the hourly water-balance variables to zero
                 wat_bal_hour = 0.0D0
@@ -604,11 +591,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 end where
                 ! calculate parameters for evaporation that remain constant during the day
                 if(hour==1) then
-                    call b1_no_iter_eva(pheno,meteo, pars%sim%h_prec_lim, wat, fw_day, fw_irr, pars%irr%f_w, fc, &
+                    call b1_no_iter_eva(pheno,meteo, pars%sim%h_lim_wetting, wat, fw_day, fw_irr, pars%irr%f_w, fc, &
                                         h_irr_sum, f_interception, info_spat%domain, bal_old, fw_old)
-                    wat_bal_hour%inten%h_pond0 = 0.
-                    !%CG% 2024-03-29 add total ponding to the first hour
-                    wat_bal_hour%esten%h_inf = wat_bal_hour%esten%h_inf + bal_old%h_pond
                 end if
 
                 ! compute water balance for each cells
@@ -745,7 +729,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
             call finalize_harvested_yield(crop_yield_state, yield, pheno%harvest_pending,     &
                                         & crops, pars%sim%co2_conc(year_idx), info_spat%domain)
 
-            call write_daily_output (doy, meteo, info_meteo, pheno, h_irr_sum, bal, bal_old, info_spat,               &
+            call write_daily_output (current, doy, meteo, info_meteo, pheno, h_irr_sum, bal, bal_old, info_spat,      &
                                    & pars, wat, wat_bal_hour, fw_day, fw_old, esp_perc, out_cn, out_cn_day, h_bypass, &
                                    & coll_irr, priv_irr, out_tbl_list, pars%sim%mode, pars%sim%f_out_cells, pars%sim  )
 
@@ -827,7 +811,12 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
     ! Save output for the following year
     info_spat%theta(1)%old%mat = bal%lyr(1)%h_soil/(1000._dp*bal%lyr(1)%thickness)
-    info_spat%theta(2)%old%mat = bal%lyr(2)%h_soil/(1000._dp*bal%lyr(2)%thickness)
+    where (bal%lyr(2)%thickness>0)
+        info_spat%theta(2)%old%mat = bal%lyr(2)%h_soil/(1000._dp*bal%lyr(2)%thickness)
+    elsewhere
+        info_spat%theta(2)%old%mat = info_spat%theta(2)%fc%mat
+    end where
+
     if (pars%sim%f_theta_out .eqv. .true.) then
         call write_grid(trim(pars%sim%final_condition)//trim(pars%sim%thetaI_end_fn)//'.asc',info_spat%theta(1)%old)
         call write_grid(trim(pars%sim%final_condition)//trim(pars%sim%thetaII_end_fn)//'.asc',info_spat%theta(2)%old)
@@ -1103,11 +1092,12 @@ subroutine update_crop_map(pars, crop_map, domain, boundaries, crops, year, doy)
     end do
 end subroutine update_crop_map
 
-subroutine write_daily_output(doy, meteo, info_meteo, pheno, h_irr_sum, balance, balance_old,    &
+subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_irr_sum, balance, balance_old,    &
                             & info_spat, pars, wat, wat_bal_hour, fw, fw_old, esp_perc, out_cn,  &
                             & out_cn_day, h_bypass, coll_irr, priv_irr, out_tbl, mode, cells, sim)
     ! write daily output for each control cells
-   integer, intent(in):: doy
+    type(date), intent(in) :: calendar_date
+    integer, intent(in):: doy
     type(meteo_mat), intent(in):: meteo
     type(meteo_info), dimension(:), intent(in):: info_meteo
     type(crop_pars_matrices), intent(in):: pheno
@@ -1187,6 +1177,17 @@ subroutine write_daily_output(doy, meteo, info_meteo, pheno, h_irr_sum, balance,
                         & ';', info_spat%h_maxpond%mat(xx,yy)
                 case default
             end select
+        end do
+
+        do i=1,size(out_tbl%cell_pheno)
+            xx=out_tbl%cell_pheno(i)%coord%row
+            yy=out_tbl%cell_pheno(i)%coord%col
+            write(out_tbl%cell_pheno(i)%file%unit,*) date_to_string(calendar_date), &
+                & ';',pheno%crop_id(xx,yy),';',pheno%crop_age_days(xx,yy), &
+                & ';',pheno%gdd(xx,yy),';',pheno%vern_days(xx,yy), &
+                & ';',pheno%pheno_stage(xx,yy),';',pheno%k_cb(xx,yy),';',pheno%lai(xx,yy), &
+                & ';',pheno%h(xx,yy),';',pheno%d_r(xx,yy),';',pheno%cn_day(xx,yy),';',pheno%f_c(xx,yy), &
+                & ';',pheno%RF_e(xx,yy),';',pheno%RF_t(xx,yy),';',pheno%p_day(xx,yy),';',pheno%r_stress(xx,yy)
         end do
     end if
 
@@ -1399,8 +1400,8 @@ end function net_precipitation
 
 subroutine eq_extensive(a,b)
     ! overloading of the assignment operator for the variable of type hourly
-   real(dp),intent(in)::b
-    type(hourly),intent(out)::a
+    real(dp),intent(in)::b
+    type(hourly),intent(inout)::a !%PS%: using (inout) here is important; (out) used to sometimes generate heap corruption
 
     a%esten%k_e = b
     a%esten%k_r = b
@@ -1790,7 +1791,7 @@ subroutine init_pheno_matrices(pheno,imax,jmax,f_allocate,crops)
         pheno%RF_e = 0._dp
         pheno%RF_t = 0._dp
         pheno%p_day = 0._dp
-        pheno%pheno_stage = 0
+        pheno%pheno_stage = nan_i
         pheno%r_stress = 0._dp
 
     else

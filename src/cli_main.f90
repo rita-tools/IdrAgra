@@ -232,13 +232,14 @@ stop
 end subroutine show_help
 
 subroutine print_header()
-! use makefile macros to set version and compilation timestamp
+! Relies on makefile macros to set version and compilation timestamp
+print *, ''
 print *, '============== IDRAGRA - IDRologia AGRAria ================'
 print *, 'contact: claudio.gandolfi@unimi.it'
-print *, 'code version: ',GIT_VERSION
-print *, 'compiled on: ',COMP_DATE
-print *, 'source available on https://github.com/rita-tools/IdrAgra_v2'
-print *, '============================================================'
+print *, 'code version: ', GIT_VERSION
+print *, 'compiled on: ', COMP_DATE
+print *, 'source available on https://github.com/rita-tools/IdrAgra'
+print *, '==========================================================='
 print *, ''
 end subroutine print_header
 
@@ -311,6 +312,7 @@ print *, 'InterpolateHumidity = ', xml%sim%interpolate_hum
 print *, 'InterpolateWind = ', xml%sim%interpolate_wind
 print *, 'InterpolateRadiation = ', xml%sim%interpolate_rad
 print *, 'forecast_day = ', xml%sim%forecast_day
+print *, 'h_lim_forecast = ', xml%sim%h_lim_forecast
 print *, 'zEvap = ', xml%depth%ze_fix
 print *, 'zRoot = ', xml%depth%zr_fix
 print *, 'LambdaCN = ', xml%sim%lambda_cn

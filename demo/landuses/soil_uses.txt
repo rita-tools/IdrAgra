@@ -7,4 +7,5 @@ Cr_ID	Crop1			Crop2		# Comments
 5	34_soybean.tab		*		# second-crop soybean
 6	27_tomato.tab		*		# Tomato
 7	12_orchard.tab		*		# Mixed orchard
+8	15_rice.tab		*		# Flooded rice
 endTable

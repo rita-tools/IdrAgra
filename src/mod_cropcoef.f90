@@ -1,6 +1,6 @@
 module mod_cropcoef
 
-use mod_constants, only: dp, pi, nan_r
+use mod_constants, only: dp, pi, nan_i, nan_r
 use mod_crop_phenology, only: crop_definition, crop_rotation, crop_pars_matrices
 use mod_evapotranspiration, only: calculateDLH
 use mod_grid, only: grid_i
@@ -84,9 +84,11 @@ subroutine compute_kcb_corrections(kcb_corr_fact, crops, stations, sim)
     real(dp), allocatable :: rhmin(:), wind(:)
     real(dp) :: tmax, tmin, rain, rhmax, radiation, mean_rhmin, mean_wind
     integer :: crop_idx, station_idx, n_days, day_idx, n_years, partial_days, unit, ios, header_line
+    logical :: missing_kcb_intervals
     character(len=300) :: header
 
     allocate(kcb_corr_fact(size(crops),size(stations)), source=0._dp)
+    missing_kcb_intervals = .false.
 
     do crop_idx = 1, size(crops)
         if (.not. needs_kcb_adjustment(crops(crop_idx))) cycle
@@ -97,10 +99,16 @@ subroutine compute_kcb_corrections(kcb_corr_fact, crops, stations, sim)
             stop
         end if
         if (crops(crop_idx)%kcb_corr_start_month == 0) then
-            print *, 'Warning: ', trim(crops(crop_idx)%parameter_file), ' has no Kcb correction interval.'
-            print *, 'Using 70-95% of the estimated sowing-to-harvest period for climate averages.'
+            if (.not. missing_kcb_intervals) then
+                print *, 'Warning: Kcb correction intervals are missing for:'
+                missing_kcb_intervals = .true.
+            end if
+            print *, '  ', trim(crops(crop_idx)%crop_name), ' (', trim(crops(crop_idx)%parameter_file), ')'
         end if
     end do
+    if (missing_kcb_intervals) then
+        print *, 'Using 70-95% of the estimated sowing-to-harvest period for climate averages.'
+    end if
 
     do station_idx = 1, size(stations)
         n_days = days_between_dates(stations(station_idx)%start, stations(station_idx)%finish) + 1
@@ -400,8 +408,9 @@ subroutine set_baresoil(pheno, i, j)
     pheno%crop_id(i,j) = 0
     pheno%gdd(i,j) = 0._dp
     pheno%vern_days(i,j) = 0._dp
+    pheno%crop_age_days(i,j) = 0
     pheno%cuts_completed(i,j) = 0
-    pheno%pheno_stage(i,j) = 0
+    pheno%pheno_stage(i,j) = nan_i
 end subroutine set_baresoil
 
 ! Sow a new crop: initialize phenology and project the curve's GDD threshold dates.
@@ -955,7 +964,7 @@ subroutine set_bare_soil_today(pheno, bare_soil, i, j)
     integer, intent(in) :: i, j
 
     pheno%crop_id(i,j) = 0
-    pheno%pheno_stage(i,j) = 0
+    pheno%pheno_stage(i,j) = nan_i
     pheno%is_real_crop(i,j) = .false.
     pheno%k_cb(i,j) = bare_soil%k_cb(1)
     pheno%h(i,j) = bare_soil%height(1)

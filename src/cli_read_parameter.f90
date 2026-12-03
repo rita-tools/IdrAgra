@@ -298,6 +298,8 @@ subroutine read_sim_parameters(file_xml, xml, reckless)
                         end if
                     case ('forecast_day') ! Number days to consider for cumulative precipitation
                         read(buffer, *, iostat=ios)xml%sim%forecast_day
+                    case ('h_lim_forecast') ! Amount of rain that prevents irrigation if forecasted [mm]
+                        read(buffer, *, iostat=ios)xml%sim%h_lim_forecast
                     ! parameter for percolation booster
                     case ('01q_eva')  ! 10° percentile of the first layer
                         read(buffer, *, iostat=ios)xml%sim%quantiles(1,1)
@@ -311,8 +313,8 @@ subroutine read_sim_parameters(file_xml, xml, reckless)
                         read(buffer, *, iostat=ios)xml%sim%start_irr_season
                     case ('endirrseason') ! end doy of irrigation season
                         read(buffer, *, iostat=ios)xml%sim%end_irr_season
-                    case ('lim_prec') ! Minimum meaningfull precipitation
-                        read(buffer, *, IOSTAT=ios)xml%sim%h_prec_lim
+                    case ('h_lim_wetting', 'lim_prec') ! lim_prec retained as a legacy alias
+                        read(buffer, *, IOSTAT=ios)xml%sim%h_lim_wetting
                     case ('zevap') ! Ze_fix: thickness of the first layer
                         read(buffer, *, iostat=ios)xml%depth%ze_fix
                     case ('zroot') ! Zr_fix: default thickness of the second layer
@@ -597,8 +599,8 @@ subroutine read_irr_method(irr_method_fn, met, verbose)
                             read (buffer, *, iostat = ios) met(p)%freq(num)
                         else
                             print *, 'Skipping invalid label <',trim(label),'> at line', line, ' of file: ', trim(irr_method_fn)
-                            print *, 'Execution will be aborted...'
-                            stop
+                            !print *, 'Execution will be aborted...'
+                            !stop
                         end if
                 end select
             end if
@@ -633,17 +635,11 @@ end subroutine read_irr_method
 subroutine read_all_irr_methods(xml, debug)
     logical, intent(in) :: debug
     type(parameters), intent(inout) :: xml
-    integer :: free_unit
-    integer :: i
+    integer :: free_unit, i, p, ios, line, tablestart
     character(len=200) :: irr_method_fn
-    ! Input related variables used in parsing loop
     character(len=300) :: comment,buffer, label
-    integer :: p
-    integer :: ios          ! state variable (0 = ok)
-    integer :: line, tablestart
 
-    line = 0; tablestart = 0
-    ios = 0
+    line = 0; tablestart = 0; ios = 0
 
     open(newunit=free_unit, file=trim(xml%sim%irr_met_path)//trim(xml%sim%irr_met_list_fn), action="read")
     line = 0; tablestart = 0
@@ -672,6 +668,7 @@ subroutine read_all_irr_methods(xml, debug)
                         do i = 1, xml%sim%n_irr_meth
                             xml%irr%met(i)%irr_starts = xml%sim%start_irr_season
                             xml%irr%met(i)%irr_ends = xml%sim%end_irr_season
+                            xml%irr%met(i)%h_maxpond = xml%sim%h_maxpond
                         end do
                     case ('list')
                         tablestart = line
@@ -1069,8 +1066,8 @@ subroutine read_rice_parameters(sim, theta2_rice)
                     case ('tetaii_wp', 'thetaii_wp'); read (buffer, *, iostat = ios) theta2_rice%theta2_WP
                     case default
                         print *, 'Skipping invalid label <',trim(label),'> at line', line, ' of file: ', &
-                            & trim(sim%soil_prop_x_rice_fn), '. Execution will be aborted...'
-                        stop
+                            & trim(sim%soil_prop_x_rice_fn)!, '. Execution will be aborted...'
+                        !stop
                 end select
             end if
         end if
