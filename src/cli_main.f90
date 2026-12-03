@@ -300,7 +300,6 @@ print *, 'InitialThetaFlag = ',  xml%sim%f_init_wc
 print *, 'FinalThetaFlag = ',  xml%sim%f_theta_out
 print *, 'RadnSowDaysWind = ',  xml%sim%sowing_range
 print *, 'AggressiveSowing = ', xml%sim%aggressive_sowing
-print *, 'ReadCropMaps = ', xml%sim%read_crop_maps
 print *, 'CapillaryFlag = ', xml%sim%f_cap_rise
 print *, 'UseModflowCoupling = ', xml%sim%use_modflow_coupling
 print *, 'SoilUseVarFlag = ', xml%sim%f_soiluse
