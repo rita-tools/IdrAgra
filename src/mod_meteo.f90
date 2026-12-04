@@ -1,6 +1,6 @@
 module mod_meteo
 use mod_constants, only: dp
-use mod_date, only: date, days_in_year, split_date, days_between_dates, dates_are_equal, date_is_before
+use mod_date, only: date, days_in_year, split_date, days_between_dates, date_is_before
 use mod_utility, only: lower_case
 use mod_parameters, only: simulation, par_method
 use mod_evapotranspiration, only: ET_reference
@@ -64,20 +64,12 @@ subroutine meteo_series_length(sim, verbose)
     if (sim%start%year == 0) sim%start = info_meteo(1)%start
     if (sim%end%year == 0) sim%end = info_meteo(1)%finish
 
-    ! Verify that meteorological series are coherent
-    if (any(.not. dates_are_equal(info_meteo(:)%start, info_meteo(1)%start))) then
-        stop 'Meteorological series start in different days. Execution will be aborted...'
-    end if
-    if (any(.not. dates_are_equal(info_meteo(:)%finish, info_meteo(1)%finish))) then
-        stop 'Meteorological series end in different days. Execution will be aborted...'
-    end if
-
-    ! Verify that meteorological series are coherent with simulation dates
+    !%PS%: Stations may have extra leading or trailing records, but each must cover the complete simulation interval
     if (any(date_is_before(sim%start, info_meteo(:)%start))) then
-        stop 'Meteorological series are not coherent with simulation dates. Execution will be aborted...'
+        stop 'Meteorological series do not cover the complete simulation interval. Execution will be aborted...'
     end if
     if (any(date_is_before(info_meteo(:)%finish, sim%end))) then
-        stop 'Meteorological series are not coherent with simulation dates. Execution will be aborted...'
+        stop 'Meteorological series do not cover the complete simulation interval. Execution will be aborted...'
     end if
 
     ! Check length of time series
@@ -98,10 +90,6 @@ subroutine meteo_series_length(sim, verbose)
 
         if(k==1)then
             gg_count=count
-        else
-            if(count/=gg_count)then
-                stop 'Meteorological series have different lengths. Execution will be aborted...'
-            end if
         end if
     end do
 
@@ -112,36 +100,23 @@ subroutine meteo_series_length(sim, verbose)
         gg_in_yy = gg_in_yy + days_in_year(info_meteo(1)%start%year + sim%meteo_years - 1)
         if(gg_in_yy>=gg_count) exit
     end do
-    sim%sim_years=sim%meteo_years
-
-    ! Updating gg_count to take into account the end of simulation date
-    if (date_is_before(sim%end, info_meteo(1)%finish)) then
-        gg_count = days_between_dates(info_meteo(1)%start, sim%end) + 1
-        ! calculate the number of years to be simulated
-        sim%sim_years=0; gg_in_yy=0
-        do
-            sim%sim_years=sim%sim_years+1
-            gg_in_yy = gg_in_yy + days_in_year(info_meteo(1)%start%year + sim%sim_years - 1)
-            if(gg_in_yy>=gg_count) exit
-        end do
-    end if
+    sim%sim_years = sim%end%year - sim%start%year + 1
+    gg_count = days_between_dates(sim%start, sim%end) + 1
 
     allocate(sim%days_in_year(sim%sim_years))
 
     sim%days_in_year=0
 
-    ! calculate the number of days for each simulation years
+    ! Calculate simulated days per calendar year; endpoints may be partial.
     do k=1,sim%sim_years
-        if(k/=sim%sim_years)then
-            if (info_meteo(1)%start%month > 2) then
-                sim%days_in_year(k) = days_in_year(info_meteo(1)%start%year + k)
-            else
-                sim%days_in_year(k) = days_in_year(info_meteo(1)%start%year + k - 1)
-            end if
-        else ! the last year fo the dataset could be uncompleted
-            sim%days_in_year(k)=gg_count-sum(sim%days_in_year)
-        end if
+        sim%days_in_year(k) = days_in_year(sim%start%year + k - 1)
     end do
+    sim%days_in_year(1) = sim%days_in_year(1) - sim%start%doy + 1
+    if (sim%sim_years == 1) then
+        sim%days_in_year(1) = gg_count
+    else
+        sim%days_in_year(sim%sim_years) = sim%end%doy
+    end if
     call close_meteo_file(info_meteo)
 
     !debug
@@ -320,14 +295,15 @@ subroutine close_meteo_file(info_meteo)
     deallocate(info_meteo)
 end subroutine close_meteo_file
 
-! Advance every weather-station file read skipping n_days records.
-subroutine skip_meteo_days(info_meteo, n_days)
+! Advance every weather-station file read to target_date, skipping leading records
+subroutine skip_meteo_days(info_meteo, target_date)
     type(meteo_info), dimension(:), intent(inout) :: info_meteo
-    integer, intent(in) :: n_days
-    integer :: station_idx, day_idx
+    type(date), intent(in) :: target_date
+    integer :: station_idx, day_idx, n_days
     real(dp) :: unused_value
 
     do station_idx = 1, size(info_meteo)
+        n_days = days_between_dates(info_meteo(station_idx)%start, target_date)
         do day_idx = 1, n_days
             read(info_meteo(station_idx)%unit, *) unused_value
         end do

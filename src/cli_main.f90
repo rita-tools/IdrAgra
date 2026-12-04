@@ -137,7 +137,7 @@ if(xml%sim%f_init_wc .eqv. .false.)then ! Generates soil initial condition
 
     ! Initializes watsources and info_sources matrices
     if (xml%sim%mode == 1) then                 ! USE mode
-        call init_water_sources_duty(xml,watsour,info_sources,info_meteo)
+        call init_water_sources_duty(xml, watsour, info_sources, warmup_end)
         print*, 'Variables "watsour" and "info_sources" have been initialized'
     end if
 
@@ -196,7 +196,7 @@ if (.not. allocated(kcb_corr_fact)) call compute_kcb_corrections(kcb_corr_fact, 
 
 ! Initializes watsources and info_sources matrices
 if (xml%sim%mode == 1) then         ! %AB% USE mode
-    call init_water_sources_duty(xml,watsour,info_sources, info_meteo)
+    call init_water_sources_duty(xml, watsour, info_sources, xml%sim%end)
     print*, 'Variables "watsources" and "info_sources" have been initialized'
 end if
 

@@ -1,10 +1,9 @@
 module cli_watsources
 use mod_constants, only: dp, seconds_per_day
-use mod_date, only: date, split_date, days_between_dates, dates_are_equal
+use mod_date, only: date, split_date, days_between_dates, date_is_before, days_in_year
 use mod_utility, only: get_value_index, lower_case
 use mod_parameters
 use mod_grid, only: grid_i, grid_r
-use mod_meteo, only: meteo_info
 implicit none
 
 contains
@@ -363,12 +362,12 @@ subroutine read_water_sources_table(wat_sour_tbl_fn, wat_sour_tbl)
 
 end subroutine read_water_sources_table
 
-subroutine init_water_sources_duty(pars,wat_src_tbl,src_info,weather_info)
+subroutine init_water_sources_duty(pars, wat_src_tbl, src_info, coverage_end)
     ! init water sources and water sources table
     type(parameters),intent(inout)::pars
     type(water_sources_table),dimension(:),allocatable,intent(inout)::wat_src_tbl
     type(source_info),intent(inout)::src_info
-    type(meteo_info),dimension(:),intent(in)::weather_info
+    type(date), intent(in) :: coverage_end
 
     integer::i
 
@@ -378,60 +377,25 @@ subroutine init_water_sources_duty(pars,wat_src_tbl,src_info,weather_info)
     nullify(src_info%mn_src_tbl2%q_daily)
     nullify(src_info%int_reuse_tbl%q_daily)
 
-    if(pars%ms_i%f_exists .eqv. .true.)then
+    if(pars%ms_i%f_exists)then
         call open_daily_discharges_file(trim(pars%sim%watsour_path)//trim(pars%sim%mon_sources_i_div_fn),src_info%mn_src_tbl1, &
             & pars%ms_i%n_withdrawals)
-        ! Check dates match weather data
-        if (.not. dates_are_equal(src_info%mn_src_tbl1%start, weather_info(1)%start)) then
-            stop 'Meteorological and monitored sources (i) time series start in different days'
-        else if (.not. dates_are_equal(src_info%mn_src_tbl1%finish, weather_info(1)%finish)) then
-            stop 'Meteorological and monitored sources (i) time series end in different days'
-        end if
+        call prepare_daily_discharge_series(src_info%mn_src_tbl1, pars%sim%start, coverage_end, 'monitored sources (i)')
     end if
 
-    if(pars%ms_ii%f_exists .eqv. .true.)then
+    if(pars%ms_ii%f_exists)then
         call open_daily_discharges_file(trim(pars%sim%watsour_path)//trim(pars%sim%mon_sources_ii_div_fn),src_info%mn_src_tbl2, &
             & pars%ms_ii%n_withdrawals)
-        if (pars%ms_i%f_exists .eqv. .true.) then ! check dates match between different monitored water sources
-            if (.not. dates_are_equal(src_info%mn_src_tbl1%start, src_info%mn_src_tbl2%start)) then
-                stop 'monitored sources (i) and monitored sources (ii) time series start in different days'
-            else if (.not. dates_are_equal(src_info%mn_src_tbl1%finish, src_info%mn_src_tbl2%finish)) then
-                stop 'monitored sources (i) and monitored sources (ii) series end in different days'
-            end if
-        else  ! Check dates match weather data
-            if (.not. dates_are_equal(src_info%mn_src_tbl2%start, weather_info(1)%start)) then
-                stop 'Meteorological and monitored sources (ii) time series start in different days'
-            else if (.not. dates_are_equal(src_info%mn_src_tbl2%finish, weather_info(1)%finish)) then
-                stop 'Meteorological and monitored sources (ii) time series end in different days'
-            end if
-        end if
+        call prepare_daily_discharge_series(src_info%mn_src_tbl2, pars%sim%start, coverage_end, 'monitored sources (ii)')
     end if
 
-    if(pars%intreu%f_exists .eqv. .true.)then
+    if(pars%intreu%f_exists)then
         call open_daily_discharges_file(trim(pars%sim%watsour_path)//trim(pars%sim%int_reuse_div_fn), &
             src_info%int_reuse_tbl, pars%intreu%n_withdrawals)
-        if (pars%ms_ii%f_exists .eqv. .true.) then ! Check dates match monitored water sources 2
-            if (.not. dates_are_equal(src_info%mn_src_tbl2%start, src_info%int_reuse_tbl%start)) then
-                stop 'monitored sources (ii) and internal reuse time series start in different days'
-            else if (.not. dates_are_equal(src_info%mn_src_tbl2%finish, src_info%int_reuse_tbl%finish)) then
-                stop 'monitored sources (ii) and internal reuse time series end in different days'
-            end if
-        else if (pars%ms_i%f_exists .eqv. .true.) then ! Check dates match monitored water sources 1
-            if (.not. dates_are_equal(src_info%mn_src_tbl1%start, src_info%int_reuse_tbl%start)) then
-                stop 'monitored sources (i) and internal reuse time series start in different days'
-            else if (.not. dates_are_equal(src_info%mn_src_tbl1%finish, src_info%int_reuse_tbl%finish)) then
-                stop 'monitored sources (i) and internal reuse time series end in different days'
-            end if
-        else ! Check dates match weather data
-            if (.not. dates_are_equal(src_info%int_reuse_tbl%start, weather_info(1)%start)) then
-                stop 'Meteorological and internal reuse time series start in different days'
-            else if (.not. dates_are_equal(src_info%int_reuse_tbl%finish, weather_info(1)%finish)) then
-                stop 'Meteorological and internal reuse time series end in different days'
-            end if
-        end if
+        call prepare_daily_discharge_series(src_info%int_reuse_tbl, pars%sim%start, coverage_end, 'internal reuse')
     end if
 
-    if(pars%cr%f_exists .eqv. .true.)then
+    if(pars%cr%f_exists)then
         call read_unm_coll_sources_list(trim(pars%sim%watsour_path)//trim(pars%sim%cr_sources_list_fn), src_info%unm_src_tbl, &
             & pars%cr%n_withdrawals, pars)
     end if
@@ -454,6 +418,27 @@ subroutine init_water_sources_duty(pars,wat_src_tbl,src_info,weather_info)
     end do
 
 end subroutine init_water_sources_duty
+
+! Check that a daily discharge series covers the simulation period fully, and skip leading records
+subroutine prepare_daily_discharge_series(mn_src_tbl, simulation_start, simulation_end, series_name)
+    type(monitored_sources_table), intent(inout) :: mn_src_tbl
+    type(date), intent(in) :: simulation_start, simulation_end
+    character(len=*), intent(in) :: series_name
+    integer :: i, leading_days
+    real(dp) :: unused_value
+
+    if (date_is_before(simulation_start, mn_src_tbl%start) .or. &
+        date_is_before(mn_src_tbl%finish, simulation_end)) then
+        print *, trim(series_name), ' time series does not cover the complete simulation period.'
+        print *, 'Execution will be aborted...'
+        stop
+    end if
+
+    leading_days = days_between_dates(mn_src_tbl%start, simulation_start)
+    do i = 1, leading_days
+        read(mn_src_tbl%unit, *) unused_value
+    end do
+end subroutine prepare_daily_discharge_series
 
 subroutine close_water_sources_dudy(src_info,pars)
     type(source_info),intent(in)::src_info
@@ -558,32 +543,29 @@ subroutine nom_water_supply(watsources_fn, irr_units, src_info, wat_src_tbl, f_s
     end if
 end subroutine nom_water_supply
 
-subroutine read_water_sources(year_length,pars,src_info)
+subroutine read_water_sources(year, first_doy, last_doy, pars, src_info)
     ! read daily discharges for one year
-   integer,intent(in)::year_length
+    integer,intent(in)::year, first_doy, last_doy
     type(source_info),intent(inout)::src_info
     type(parameters),intent(in)::pars
 
-    if(pars%ms_i%f_exists .eqv. .true.) &
-        & call read_daily_discharge_table(year_length,src_info%mn_src_tbl1,pars%ms_i)        ! monitored sources (i)
-    if(pars%ms_ii%f_exists .eqv. .true.) &
-        & call read_daily_discharge_table(year_length,src_info%mn_src_tbl2,pars%ms_ii)      ! monitored sources (ii)
-    if(pars%intreu%f_exists .eqv. .true.) &
-        & call read_daily_discharge_table(year_length,src_info%int_reuse_tbl,pars%intreu)    ! internal reuse
+    if(pars%ms_i%f_exists)   call read_daily_discharge_table(year, first_doy, last_doy, src_info%mn_src_tbl1, pars%ms_i)
+    if(pars%ms_ii%f_exists)  call read_daily_discharge_table(year, first_doy, last_doy, src_info%mn_src_tbl2, pars%ms_ii)
+    if(pars%intreu%f_exists) call read_daily_discharge_table(year, first_doy, last_doy, src_info%int_reuse_tbl, pars%intreu)
 
 end subroutine read_water_sources
 
-subroutine read_daily_discharge_table(year_length, mn_src_tbl, wat_src)
+subroutine read_daily_discharge_table(year, first_doy, last_doy, mn_src_tbl, wat_src)
     ! read daily discharges tables for one year
     type(monitored_sources_table), intent(inout) :: mn_src_tbl
-    integer,intent(in) :: year_length
+    integer, intent(in) :: year, first_doy, last_doy
     type(water_source),intent(in)::wat_src
     integer :: i
 
     if(wat_src%f_allocate_timeserie .eqv. .true.)then
-        allocate(mn_src_tbl%q_daily(year_length,wat_src%n_withdrawals))
-        ! read al the data
-        do i=1,size(mn_src_tbl%q_daily,1)
+        allocate(mn_src_tbl%q_daily(days_in_year(year), wat_src%n_withdrawals))
+        mn_src_tbl%q_daily = 0._dp
+        do i=first_doy,last_doy
             read(mn_src_tbl%unit, *) mn_src_tbl%q_daily(i,:)
         end do
     end if

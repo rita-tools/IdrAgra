@@ -84,7 +84,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax)::h_irr_sum, h_bypass, h_met_use
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax)::k_sat2_use, fact_n2_use
     logical, dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax) :: is_rice_paddy
-    integer :: dos, year_idx, simulation_year_idx, days_before_simulation
+    integer :: dos, year_idx, simulation_year_idx
     integer,dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax)::day_from_irr ! days past from the latest irrigation event
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax,2)::esp_perc  ! exponent of the percolation model
     type(date) :: current ! Current date
@@ -212,8 +212,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     current = pars%sim%start ! Initialize current date to simulation start date
 
     ! Skip leading info_meteo days
-    days_before_simulation = days_between_dates(info_meteo(1)%start, pars%sim%start)
-    if (days_before_simulation > 0) call skip_meteo_days(info_meteo, days_before_simulation)
+    call skip_meteo_days(info_meteo, pars%sim%start)
 
     n_simulation_years = simulation_end%year - pars%sim%start%year + 1
 
@@ -233,7 +232,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
         if (pars%sim%mode == 1) then ! USE mode
                 ! Read water sources and dynamic allocation of info_sources%deriv%qt(:,:)
-                call read_water_sources(days_in_year(y), pars, info_sources)
+                call read_water_sources(y, first_simulated_doy, last_simulated_doy, pars, info_sources)
                 call nom_water_supply(trim(pars%sim%watsour_path)//trim(pars%sim%watsources_fn), &
                     & irr_units, info_sources, wat_src_tbl, pars%sim%f_shapearea, info_spat%domain%header%cellsize, &
                     & info_spat%cell_area%mat, info_spat%irr_unit_id%mat, debug)
