@@ -368,14 +368,9 @@ subroutine init_water_sources_duty(pars, wat_src_tbl, src_info, coverage_end)
     type(water_sources_table),dimension(:),allocatable,intent(inout)::wat_src_tbl
     type(source_info),intent(inout)::src_info
     type(date), intent(in) :: coverage_end
-
-    integer::i
+    integer :: i
 
     call read_water_sources_table(trim(pars%sim%watsour_path)//trim(pars%sim%watsources_fn), wat_src_tbl)
-
-    nullify(src_info%mn_src_tbl1%q_daily)
-    nullify(src_info%mn_src_tbl2%q_daily)
-    nullify(src_info%int_reuse_tbl%q_daily)
 
     if(pars%ms_i%f_exists)then
         call open_daily_discharges_file(trim(pars%sim%watsour_path)//trim(pars%sim%mon_sources_i_div_fn),src_info%mn_src_tbl1, &
@@ -573,13 +568,11 @@ subroutine read_daily_discharge_table(year, first_doy, last_doy, mn_src_tbl, wat
 end subroutine read_daily_discharge_table
 
 subroutine destroy_water_sources_duty(src_info)
+    type(source_info), intent(inout) :: src_info
 
-    type(source_info),intent(inout)::src_info
-
-    if(associated(src_info%mn_src_tbl1%q_daily)) deallocate(src_info%mn_src_tbl1%q_daily)
-    if(associated(src_info%mn_src_tbl2%q_daily)) deallocate(src_info%mn_src_tbl2%q_daily)
-    if(associated(src_info%int_reuse_tbl%q_daily)) deallocate(src_info%int_reuse_tbl%q_daily)
-
+    if(allocated(src_info%mn_src_tbl1%q_daily)) deallocate(src_info%mn_src_tbl1%q_daily)
+    if(allocated(src_info%mn_src_tbl2%q_daily)) deallocate(src_info%mn_src_tbl2%q_daily)
+    if(allocated(src_info%int_reuse_tbl%q_daily)) deallocate(src_info%int_reuse_tbl%q_daily)
 end subroutine destroy_water_sources_duty
 
 end module cli_watsources

@@ -264,20 +264,20 @@ end type water_sources_table
 
 type monitored_sources_table
     ! store monitored sources parameters and daily data
-    real(dp),dimension(:),pointer::q_nom                ! list of nominal discharge [m3/s]
-    character(len=10),dimension(:),pointer::wat_src_id  ! list of water sources id (name of max 10 characters)
-    real(dp),dimension(:,:),pointer::q_daily            ! matrix of daily discharges (days x num water sources) [m3/s]
-    integer::unit                                       ! unit associated to the input file
-    type(date)::start                                   ! start date of the time serie
-    type(date)::finish                                  ! end date of the time serie
+    real(dp), dimension(:), allocatable :: q_nom                ! list of nominal discharge [m3/s]
+    character(len=10), dimension(:), allocatable :: wat_src_id  ! list of water sources id (name of max 10 characters)
+    real(dp), dimension(:,:), allocatable :: q_daily            ! matrix of daily discharges (days x num water sources) [m3/s]
+    integer :: unit                                             ! unit associated to the input file
+    type(date) :: start                                         ! start date of the time serie
+    type(date) :: finish                                        ! end date of the time serie
 end type monitored_sources_table
 
 type unmonitored_sources_table
     ! store unmonitored collective sources parameters
-    real(dp),dimension(:),pointer::q_max                ! list of maximum discharge value [m3/s]
-    real(dp),dimension(:),pointer::q_nom                ! list of nominal discharge value [m3/s]
-    character(len=10),dimension(:),pointer::wat_src_id  ! list of water sources id (name of max 10 characters)
-    integer,dimension(:),pointer::unit                  ! unit associated to the input file
+    real(dp), dimension(:), allocatable :: q_max                ! list of maximum discharge value [m3/s]
+    real(dp), dimension(:), allocatable :: q_nom                ! list of nominal discharge value [m3/s]
+    character(len=10), dimension(:), allocatable :: wat_src_id  ! list of water sources id (name of max 10 characters)
+    integer, dimension(:), allocatable :: unit                  ! unit associated to the input file
 end type unmonitored_sources_table
 
 type source_info
