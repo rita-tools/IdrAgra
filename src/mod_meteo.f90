@@ -54,9 +54,9 @@ subroutine meteo_series_length(sim, verbose)
     type(simulation),intent(inout)::sim
     logical,optional,intent(in)::verbose
     type(meteo_info),dimension(:),allocatable::info_meteo
-    integer::k
-    real(dp)::value
-    integer::count,gg_count,gg_in_yy, gg_diff
+    integer :: k, count, expected_days, simulation_days, simulation_years, ios
+    integer, allocatable :: simulation_days_per_year(:)
+    real(dp) :: value
 
     call read_meteo_parameters(sim,info_meteo,verbose)
 
@@ -74,60 +74,47 @@ subroutine meteo_series_length(sim, verbose)
 
     ! Check length of time series
     do k = 1,sim%n_weather_stations
-        gg_diff = days_between_dates(info_meteo(k)%start, info_meteo(k)%finish) + 1
-        count=0
-        do while (.true.)
-            read (info_meteo(k)%unit, *, end=999) value
-            count=count+1
+        expected_days = days_between_dates(info_meteo(k)%start, info_meteo(k)%finish) + 1
+        count = 0
+        do
+            read(info_meteo(k)%unit, *, iostat=ios) value
+            if (ios /= 0) exit
+            count = count + 1
         end do
-        999 continue
-        if (count /= gg_diff) then
+        if (count /= expected_days) then
             print *,"Meteorological series have incoherent lengths"
-            print *,"The range between dates is ", gg_diff, " while data series is of ", count, " elements"
+            print *,"The range between dates is ", expected_days, " while data series is of ", count, " elements"
             print *, 'Execution will be aborted...'
             stop
         end if
-
-        if(k==1)then
-            gg_count=count
-        end if
     end do
 
-    ! calculate the number of years in the time series
-    sim%meteo_years=0; gg_in_yy=0
-    do
-        sim%meteo_years=sim%meteo_years+1
-        gg_in_yy = gg_in_yy + days_in_year(info_meteo(1)%start%year + sim%meteo_years - 1)
-        if(gg_in_yy>=gg_count) exit
-    end do
-    sim%sim_years = sim%end%year - sim%start%year + 1
-    gg_count = days_between_dates(sim%start, sim%end) + 1
+    simulation_years = sim%end%year - sim%start%year + 1
+    simulation_days = days_between_dates(sim%start, sim%end) + 1
 
-    allocate(sim%days_in_year(sim%sim_years))
-
-    sim%days_in_year=0
+    allocate(simulation_days_per_year(simulation_years))
 
     ! Calculate simulated days per calendar year; endpoints may be partial.
-    do k=1,sim%sim_years
-        sim%days_in_year(k) = days_in_year(sim%start%year + k - 1)
+    do k = 1, simulation_years
+        simulation_days_per_year(k) = days_in_year(sim%start%year + k - 1)
     end do
-    sim%days_in_year(1) = sim%days_in_year(1) - sim%start%doy + 1
-    if (sim%sim_years == 1) then
-        sim%days_in_year(1) = gg_count
+    simulation_days_per_year(1) = simulation_days_per_year(1) - sim%start%doy + 1
+    if (simulation_years == 1) then
+        simulation_days_per_year(1) = simulation_days
     else
-        sim%days_in_year(sim%sim_years) = sim%end%doy
+        simulation_days_per_year(simulation_years) = sim%end%doy
     end if
     call close_meteo_file(info_meteo)
 
     !debug
     if(verbose .eqv. .true.)then
         print *,'===== DEBUG: meteo series length ====='
-        print*,"Total number of days: ",gg_count
+        print*,"Total number of days: ",simulation_days
         print*,"First simulation year: ",sim%start%year
-        print*,"Simulation length: ",sim%sim_years, " years"
+        print*,"Simulation length: ",simulation_years, " years"
         print*,"Number of days for each year:"
-        do k=1,sim%sim_years
-            print*," ",sim%days_in_year(k),"<---",sim%start%year+k-1
+        do k = 1, simulation_years
+            print*," ",simulation_days_per_year(k),"<---",sim%start%year+k-1
         end do
         print *,'===== END DEBUG ====='
     end if

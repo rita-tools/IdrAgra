@@ -74,9 +74,6 @@ type simulation
     integer :: out_step_start = 10     ! first day included in custom-period output
     integer :: out_step_end = 100      ! last day included in custom-period output
     integer :: out_step_days = 30          ! length of each custom output period [days]
-    integer :: sim_years                        ! number of years for the simulation
-    integer :: meteo_years                      ! number of available weather time series
-    integer, dimension(:), allocatable :: days_in_year ! number of days in each simulation year
     logical :: f_init_wc = .false.              ! if true, use user provided values otherwise calculate from first year run
     logical :: f_theta_out                      ! id true, write final soil moisture condition
     integer :: rand_seed = -999                 ! seed to initialize the random number generator
