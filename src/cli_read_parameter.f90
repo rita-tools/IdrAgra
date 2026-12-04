@@ -767,7 +767,7 @@ subroutine read_grid_files(info_spat, extent, sim)
         call read_grid(trim(dir)//trim(sim%soiluse_fn)//'.asc',info_spat%soil_use_id,sim,extent)
         call overlay_domain(info_spat%soil_use_id, info_spat%domain, sim%soiluse_fn)
     else                                ! Dynamic land use map
-        write (start_year, *) sim%start_year
+        write (start_year, *) sim%start%year
         call read_grid(trim(dir)//trim(sim%soiluse_fn)//'_'//trim(adjustl(start_year))//'.asc', &
             & info_spat%soil_use_id,sim,extent)
         print *, "First year soil use has been read"
@@ -837,7 +837,7 @@ subroutine read_irr_grid(info_spat, extent, sim)
             if (sim%f_soiluse .eqv. .false.) then
                 call read_grid(trim(dir)//trim(sim%id_irr_meth_fn)//'.asc',info_spat%irr_meth_id,sim,extent)
             else
-                write(start_year,*) sim%start_year
+                write(start_year,*) sim%start%year
                 call read_grid (trim(dir)//trim(sim%id_irr_meth_fn)//'_'//trim(adjustl(start_year))//'.asc',&
                     & info_spat%irr_meth_id,sim,extent)
             end if
@@ -847,7 +847,7 @@ subroutine read_irr_grid(info_spat, extent, sim)
                 call read_grid(trim(dir)//trim(sim%id_irr_meth_fn)//'.asc',info_spat%irr_meth_id,sim,extent)
                 call read_grid(trim(dir)//trim(sim%eff_irr_fn)//'.asc',info_spat%eff_met,sim,extent)
             else
-                write(start_year,*) sim%start_year
+                write(start_year,*) sim%start%year
                 call read_grid (trim(dir)//trim(sim%id_irr_meth_fn)//'_'//trim(adjustl(start_year))//'.asc',&
                         & info_spat%irr_meth_id,sim,extent)
                 call read_grid (trim(dir)//trim(sim%eff_irr_fn)//'_'//trim(adjustl(start_year))//'.asc',&
@@ -858,7 +858,7 @@ subroutine read_irr_grid(info_spat, extent, sim)
             if (sim%f_soiluse .eqv. .false.) then
                 call read_grid(trim(dir)//trim(sim%id_irr_meth_fn)//'.asc',info_spat%irr_meth_id,sim,extent)
             else
-                write(start_year,*) sim%start_year
+                write(start_year,*) sim%start%year
                 call read_grid (trim(dir)//trim(sim%id_irr_meth_fn)//'_'//trim(adjustl(start_year))//'.asc',&
                     & info_spat%irr_meth_id,sim,extent)
             end if
@@ -870,7 +870,7 @@ subroutine read_irr_grid(info_spat, extent, sim)
                 call read_grid(trim(dir)//trim(sim%id_irr_meth_fn)//'.asc',info_spat%irr_meth_id,sim,extent)
                 call read_grid(trim(dir)//trim(sim%eff_irr_fn)//'.asc',info_spat%eff_met,sim,extent)
             else
-                write(start_year,*) sim%start_year
+                write(start_year,*) sim%start%year
                 call read_grid (trim(dir)//trim(sim%id_irr_meth_fn)//'_'//trim(adjustl(start_year))//'.asc',&
                     & info_spat%irr_meth_id,sim,extent)
                 call read_grid (trim(dir)//trim(sim%eff_irr_fn)//'_'//trim(adjustl(start_year))//'.asc',&

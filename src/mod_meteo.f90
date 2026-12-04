@@ -107,10 +107,9 @@ subroutine meteo_series_length(sim, verbose)
 
     ! calculate the number of years in the time series
     sim%meteo_years=0; gg_in_yy=0
-    sim%start_year = info_meteo(1)%start%year ! first year
     do
         sim%meteo_years=sim%meteo_years+1
-        gg_in_yy = gg_in_yy + days_in_year(sim%start_year + sim%meteo_years - 1)
+        gg_in_yy = gg_in_yy + days_in_year(info_meteo(1)%start%year + sim%meteo_years - 1)
         if(gg_in_yy>=gg_count) exit
     end do
     sim%sim_years=sim%meteo_years
@@ -120,10 +119,9 @@ subroutine meteo_series_length(sim, verbose)
         gg_count = days_between_dates(info_meteo(1)%start, sim%end) + 1
         ! calculate the number of years to be simulated
         sim%sim_years=0; gg_in_yy=0
-        sim%start_year = info_meteo(1)%start%year ! first year
         do
             sim%sim_years=sim%sim_years+1
-            gg_in_yy = gg_in_yy + days_in_year(sim%start_year + sim%sim_years - 1)
+            gg_in_yy = gg_in_yy + days_in_year(info_meteo(1)%start%year + sim%sim_years - 1)
             if(gg_in_yy>=gg_count) exit
         end do
     end if
@@ -136,9 +134,9 @@ subroutine meteo_series_length(sim, verbose)
     do k=1,sim%sim_years
         if(k/=sim%sim_years)then
             if (info_meteo(1)%start%month > 2) then
-                sim%days_in_year(k) = days_in_year(sim%start_year + k)
+                sim%days_in_year(k) = days_in_year(info_meteo(1)%start%year + k)
             else
-                sim%days_in_year(k) = days_in_year(sim%start_year + k - 1)
+                sim%days_in_year(k) = days_in_year(info_meteo(1)%start%year + k - 1)
             end if
         else ! the last year fo the dataset could be uncompleted
             sim%days_in_year(k)=gg_count-sum(sim%days_in_year)
@@ -150,11 +148,11 @@ subroutine meteo_series_length(sim, verbose)
     if(verbose .eqv. .true.)then
         print *,'===== DEBUG: meteo series length ====='
         print*,"Total number of days: ",gg_count
-        print*,"First simulation year: ",sim%start_year
+        print*,"First simulation year: ",sim%start%year
         print*,"Simulation length: ",sim%sim_years, " years"
         print*,"Number of days for each year:"
         do k=1,sim%sim_years
-            print*," ",sim%days_in_year(k),"<---",sim%start_year+k-1
+            print*," ",sim%days_in_year(k),"<---",sim%start%year+k-1
         end do
         print *,'===== END DEBUG ====='
     end if

@@ -220,7 +220,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     year_cycle: do simulation_year_idx = 1, n_simulation_years
 
         y = pars%sim%start%year + simulation_year_idx - 1
-        year_idx = y - pars%sim%start_year + 1
+        year_idx = y - pars%sim%start%year + 1
         first_simulated_doy = merge(pars%sim%start%doy, 1, y == pars%sim%start%year)
         last_simulated_doy = merge(simulation_end%doy, days_in_year(y), y == simulation_end%year)
 

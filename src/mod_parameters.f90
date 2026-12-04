@@ -74,7 +74,6 @@ type simulation
     integer :: out_step_start = 10     ! first day included in custom-period output
     integer :: out_step_end = 100      ! last day included in custom-period output
     integer :: out_step_days = 30          ! length of each custom output period [days]
-    integer :: start_year                       ! first year of simulation
     integer :: sim_years                        ! number of years for the simulation
     integer :: meteo_years                      ! number of available weather time series
     integer, dimension(:), allocatable :: days_in_year ! number of days in each simulation year

@@ -27,7 +27,7 @@ subroutine initialize_co2_parameters(sim)
         warmup_end = annual_period_end(sim%start)
         last_needed_year = max(last_needed_year, warmup_end%year)
     end if
-    n_years = last_needed_year - sim%start_year + 1
+    n_years = last_needed_year - sim%start%year + 1
     allocate(sim%co2_conc(n_years))
     allocate(sim%res_canopy(n_years))
     sim%co2_conc = -1._dp
@@ -45,7 +45,7 @@ subroutine initialize_co2_parameters(sim)
         if (len_trim(line) == 0) cycle
         read(line, *, iostat=ios) year, co2
         if (ios /= 0) cycle ! Header: Year CO2
-        idx = year - sim%start_year + 1
+        idx = year - sim%start%year + 1
         if (idx < 1 .or. idx > n_years) cycle
         sim%co2_conc(idx) = co2
     end do
@@ -53,7 +53,7 @@ subroutine initialize_co2_parameters(sim)
 
     if (any(sim%co2_conc <= 0._dp)) then
         print *, 'CO2 series ', trim(filename), ' must include every calendar year from ', &
-                 & sim%start_year, ' to ', last_needed_year, '.'
+                 & sim%start%year, ' to ', last_needed_year, '.'
         print *, 'Execution will be aborted...'
         stop
     end if
