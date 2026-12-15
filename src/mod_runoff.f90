@@ -139,13 +139,17 @@ subroutine CN_table(tab_CN2, tab_CN3,hydr_cond,cn,cn_day,cn_day_out,domain,hydr_
                 ! Soil moisture content CN
                 call adjust_cn_by_moisture(cn_day_out(i,j),cn1_day(i,j),cn2_day(i,j),cn3_day(i,j), &
                     & t_wp(i,j),t_fc(i,j),t_sat(i,j),t_amc2(i,j),t_act(i,j))
+
+                !%PS% limit CN to safe values (0-100)
+                cn_day_out(i,j) = max(epsilon(1.0_dp), min(cn_day_out(i,j), 100.0_dp))
+
                 ! Output
                 cn_out(i,j)%tab_cn2=tab_cn2(k,jj,ii)
                 cn_out(i,j)%tab_cn3=tab_cn3(k,jj,ii)
                 cn_out(i,j)%tab_cn2_baresoil=tab_cn2_slope(1,1,ii)
                 cn_out(i,j)%k=k
                 cn_out(i,j)%jj=jj
-                cn_out(i,j)%jj=ii
+                cn_out(i,j)%ii=ii
                 cn_out(i,j)%tab_cn2_slope=cn2(i,j)
                 cn_out(i,j)%cn1_day=cn1_day(i,j)
                 cn_out(i,j)%cn2_day=cn2_day(i,j)
