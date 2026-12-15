@@ -10,7 +10,7 @@ Id = 4
 
 # Irrigation efficiency: 0.4
 
-# Qadaq: irrigation water depth [mm] (if on flooded rice: target pond height
+# Qadaq: irrigation water depth [mm] (if on flooded rice: target pond height)
 Qadaq = 15.0
 
 # K_stress: water stress coefficient for the activation of irrigation from water diversions

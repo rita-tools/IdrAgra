@@ -1,6 +1,6 @@
 module mod_irrigation
 use mod_constants, only: dp, seconds_per_day
-use mod_utility, only: get_value_index
+use mod_utility, only: get_value_index, itoa
 use mod_grid
 use mod_common, only: balance_matrices, spatial_info
 use mod_crop_phenology, only: crop_pars_matrices
@@ -759,5 +759,24 @@ function deliverable_ratio_unm_coll(cells_un_coll, h_soil, h_transp_pot, h_raw, 
     end if
 
 end function deliverable_ratio_unm_coll
+
+! Warn the user if an irrigation method being used for rice-paddy has Qadaq > h_maxpond
+! Note: for crops with cl_CN = 7, Qadaq is interpreted as "target pond height".
+subroutine warn_h_maxpond(pars, irr_meth_id, is_rice_paddy, h_maxpond_warning_issued)
+    type(parameters), intent(in) :: pars
+    type(grid_i), intent(in) :: irr_meth_id
+    logical, dimension(:,:), intent(in) :: is_rice_paddy
+    logical, intent(inout) :: h_maxpond_warning_issued
+    integer :: i
+    if (h_maxpond_warning_issued) return
+    do i = 1, pars%sim%n_irr_meth
+        if (pars%irr%met(i)%h_irr > pars%irr%met(i)%h_maxpond .and. any(irr_meth_id%mat == i .and. is_rice_paddy)) then
+            print *, 'Warning: target ponding depth exceeds h_maxpond for rice-paddy cells using irrigation method', itoa(i), '.'
+            print *, 'If this method is not intended for flooded rice, make sure that no crop with cl_CN = 7 is using it.'
+
+            h_maxpond_warning_issued = .true.
+        end if
+    end do
+end subroutine warn_h_maxpond
 
 end module

@@ -91,6 +91,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     integer :: tmax_d, tmin_d, hr, lat_num
     real(dp):: h_irr_hour, lat_sum, lat_mean, DLH
     type(grid_r)::pheno_grd
+    logical, save :: h_maxpond_warning_issued = .false.
 
     pheno_grd = info_spat%domain
 
@@ -295,6 +296,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                             pheno%irrigation_class == 1 .and.                                 &! Is an irrigable crop
                             pheno%cn_class == 7 .and.                                         &! Is a CN=7 crop (rice)
                             doy >= info_spat%irr_starts%mat .and. doy <= info_spat%irr_ends%mat! We are in irrigation season
+            if (any(is_rice_paddy)) call warn_h_maxpond(pars, info_spat%irr_meth_id, is_rice_paddy, h_maxpond_warning_issued)
 
             ! Inizialization on first day of simulation
             first_day: if (dos == 1) then
