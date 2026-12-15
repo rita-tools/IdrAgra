@@ -101,8 +101,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     info_spat%irr_ends%mat = pars%sim%end_irr_season
 
     ! init maximum pond
-    info_spat%h_maxpond=info_spat%slope
-    info_spat%h_maxpond%mat = pars%sim%h_maxpond!10000.0D0
+    info_spat%h_maxpond=info_spat%domain
+    info_spat%h_maxpond%mat = pars%sim%h_maxpond
 
     ! spread irrigation variables
     if (pars%sim%mode>0) then

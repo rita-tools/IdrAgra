@@ -458,7 +458,7 @@ The former key `lim_prec` remains accepted as a legacy alias.
 ### `h_maxpond`
 
 :::{container} parameter-summary
-**Type:** Real  ·  **Default:** `0.0D0`  ·  **Unit:** mm
+**Type:** Real  ·  **Default:** `10.0`  ·  **Unit:** mm
 :::
 
 h_maxpond: general/out-of-season maximum surface-ponding depth [mm].

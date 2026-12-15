@@ -112,7 +112,7 @@ type simulation
     type(date) :: end                 ! defaults to the weather-series end date
     integer :: forecast_day = 0                 ! number of days to use to cumulate precipitation
     real(dp) :: h_lim_forecast = 5.0            ! Amount of rain that prevents irrigation if forecasted [mm]
-    real(dp) :: h_maxpond = 0.0D0               ! overall maximum pond (mm). It will replaced by irrigation method
+    real(dp) :: h_maxpond = 10._dp              ! Maximum pond height that can survive at the end of each day [mm]. Overridden by irrmethod-specific values (if any)
     real(dp) :: fc_ratio = 1.0D0                ! fraction of FC to fill with irrigation
 
     ! Standard simulation outputs are enabled by default; diagnostic outputs are opt-in.
@@ -209,8 +209,7 @@ type par_method
     integer :: irr_starts = 1                    ! irrigation period can start from
     integer :: irr_ends  = 366                   ! irrigation period will end to
 
-    real(dp) :: h_maxpond = 0.0D0            ! maximum ponding depth
-
+    real(dp) :: h_maxpond = 10._dp              ! Maximum pond height that can survive at the end of each day [mm]
 end type par_method
 
 type par_irr_event
