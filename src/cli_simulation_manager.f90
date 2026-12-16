@@ -67,7 +67,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     integer :: i, j, k, y, doy, hour, z ! for cycles
     integer,dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax,size(info_spat%weight_ws))::dir_meteo
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax,size(info_spat%weight_ws))::meteo_weight
-    real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax,pars%sim%n_irr_meth)::h_irr ! z depends on number of irrigation methods
+    real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax,size(pars%irr%met))::h_irr
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax)::priv_irr
     real(dp),dimension(info_spat%domain%header%imax,info_spat%domain%header%jmax)::coll_irr
     integer, dimension(:), allocatable :: out_steps
@@ -400,7 +400,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
             meteo%T_ave = meteo%T_ave / (14-8+1)
 
             ! TODO: implement separated subroutine for each simulation mode
-            do z=1, pars%sim%n_irr_meth
+            do z=1, size(pars%irr%met)
                 where(info_spat%irr_meth_id%mat==z)
                     info_spat%h_maxpond%mat=pars%irr%met(z)%h_maxpond
                 end where
@@ -458,7 +458,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     ! update irrigation losses
                     call calc_irrigation_losses(a_loss, b_loss, c_loss, meteo%Wind_vel, 0.5*(meteo%T_max+meteo%T_min), irr_loss)
                     ! calculate net irrigation
-                    do z=1, pars%sim%n_irr_meth
+                    do z=1, size(pars%irr%met)
                         h_irr(:,:,z) = h_irr(:,:,z) * (1.0-irr_loss/100.0)
                     end do
 
@@ -470,7 +470,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     call irrigation_need_fc(info_spat, h_irr, bal, bal_old, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, &
                                           & is_rice_paddy, pars%sim%fc_ratio, meteo, pars%sim%h_lim_forecast            )
                     ! if outside the irrigation period, set irrigation height to zero
-                    do z=1, pars%sim%n_irr_meth
+                    do z=1, size(pars%irr%met)
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
                     end do
                     irr_loss = 0. ! not consider irrigation losses
@@ -482,7 +482,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                     call calc_irrigation_losses(a_loss, b_loss, c_loss, meteo%Wind_vel, 0.5*(meteo%T_max+meteo%T_min),irr_loss)
                     ! if outside the irrigation period, set irrigation height to zero
                     ! and calculate net irrigation
-                    do z=1, pars%sim%n_irr_meth
+                    do z=1, size(pars%irr%met)
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
                         h_irr(:,:,z) = h_irr(:,:,z) * (1.0-irr_loss/100.0)
                     end do
@@ -493,7 +493,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                                             & bal%h_eff_rain, theta2_rice%k_sat_2, is_rice_paddy, wat%layer(2)%h_sat      )
                     ! if outside the irrigation period, set irrigation height to zero
                     ! and calculate net irrigation
-                    do z=1, pars%sim%n_irr_meth
+                    do z=1, size(pars%irr%met)
                         where(doy<info_spat%irr_starts%mat .or. doy>info_spat%irr_ends%mat) h_irr(:,:,z) = 0.
                         h_irr(:,:,z) = h_irr(:,:,z) * (1.0-irr_loss/100.0)
                     end do
@@ -890,10 +890,8 @@ subroutine update_yearly_spatial_data(pars, info_spat, wat_src_tbl, irr_units, b
     ! Irrigation method - todo: add indipendent flag; should not follow pars%sim%f_soiluse
     if (pars%sim%mode > 0) then
         yearly_irr_meth_map = trim(pars%sim%id_irr_meth_fn)//'_'//itoa(year)//'.asc'
-        call read_grid(trim(pars%sim%input_path)//yearly_irr_meth_map, info_spat%irr_meth_id, &
-            & pars%sim, boundaries) ! TODO: check if file exists
-        call validate_irr_method_map(info_spat%irr_meth_id, info_spat%domain, pars%sim%n_irr_meth, &
-            & yearly_irr_meth_map)
+        call read_grid(trim(pars%sim%input_path)//yearly_irr_meth_map, info_spat%irr_meth_id, pars%sim, boundaries) ! TODO: check if file exists
+        call validate_irr_method_map(info_spat%irr_meth_id, info_spat%domain, size(pars%irr%met), yearly_irr_meth_map)
 
         ! Spreads parameters across the simulation domain according to each cell's method
         !%PS%: note that a/b/c_losses and h_meth are not used in mode 2, but setting them anyway is safe and makes for clearer code

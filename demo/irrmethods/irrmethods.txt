@@ -4,9 +4,6 @@
 # 														#
 #################################################################################################################
 
-# IrrMethNum: number of considered irrigation methods
-IrrMethNum = 4
-
 # List of irrigation methods parameters' files
 List =
 1_Surface_ir.txt

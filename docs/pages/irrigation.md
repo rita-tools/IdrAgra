@@ -22,7 +22,7 @@ Mode 0 requires no irrigation maps or method files. The crop and soil-water bala
 
 Modes 1–4 use irrigation-method files stored in {ref}`IrrMethPath <parameter-irrmethpath>`. {ref}`IrrMethFileName <parameter-irrmethfilename>` identifies the list of available methods, and `irr_meth.asc` assigns a method ID to each irrigated cell. If {ref}`SoilUseVarFlag <parameter-soilusevarflag>` is enabled, use `irr_meth_<year>.asc` instead.
 
-The list file contains `IrrMethNum`, followed by a `List` block with one filename per method. Each method file can contain:
+The list file contains a `List` block with one filename per method. Each method file can contain:
 
 | Setting | What the user controls |
 |---|---|

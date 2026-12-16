@@ -99,7 +99,6 @@ type simulation
     logical :: interpolate_rad = .true.         ! if false, each cell's radiation is equal to the closest station's (not interpolated)
     integer :: start_irr_season = 91            ! start irrigation season [doy]
     integer :: end_irr_season = 304             ! end irrigation season [doy]
-    integer :: n_irr_meth                       ! number of irrigation methods
     logical :: f_out_cells = .false.            ! if true, print outputs file for control points (aka cells)
     real(dp),dimension(:),allocatable :: res_canopy ! annual canopy resistance derived from CO2
     real(dp),dimension(:),allocatable :: co2_conc ! annual atmospheric CO2 [ppm]

@@ -769,7 +769,7 @@ subroutine warn_h_maxpond(pars, irr_meth_id, is_rice_paddy, h_maxpond_warning_is
     logical, intent(inout) :: h_maxpond_warning_issued
     integer :: i
     if (h_maxpond_warning_issued) return
-    do i = 1, pars%sim%n_irr_meth
+    do i = 1, size(pars%irr%met)
         if (pars%irr%met(i)%h_irr > pars%irr%met(i)%h_maxpond .and. any(irr_meth_id%mat == i .and. is_rice_paddy)) then
             print *, 'Warning: target ponding depth exceeds h_maxpond for rice-paddy cells using irrigation method', itoa(i), '.'
             print *, 'If this method is not intended for flooded rice, make sure that no crop with cl_CN = 7 is using it.'

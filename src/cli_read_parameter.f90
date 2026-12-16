@@ -65,7 +65,6 @@ subroutine read_all_parameters(file_xml, xml, verbose, reckless)
 
     !%PS%: Don't require the irrigation methods file if in no-irrigation mode
     if (xml%sim%mode == 0) then
-        xml%sim%n_irr_meth = 0
         allocate(xml%irr%met(0))
     else
         call read_all_irr_methods(xml, verbose)
@@ -621,15 +620,53 @@ end subroutine read_irr_method
 subroutine read_all_irr_methods(xml, debug)
     logical, intent(in) :: debug
     type(parameters), intent(inout) :: xml
-    integer :: free_unit, i, p, ios, line, tablestart
+    integer :: free_unit, i, p, ios, line, n_irr_meth
     character(len=200) :: irr_method_fn
     character(len=300) :: comment,buffer, label
-
-    line = 0; tablestart = 0; ios = 0
+    logical :: in_list
 
     open(newunit=free_unit, file=trim(xml%sim%irr_met_path)//trim(xml%sim%irr_met_list_fn), action="read")
-    line = 0; tablestart = 0
-    ios = 0
+
+    n_irr_meth = 0; ios = 0
+    in_list = .false.
+
+    !%PS%: First pass: count the entries in the List block to get n_irr_meth
+    do while (ios == 0)
+        read(free_unit, '(A)', iostat=ios) buffer
+        if (ios /= 0) exit
+        p = scan(buffer, '#')
+        if (p /= 0) buffer = buffer(1:p-1)
+        buffer = adjustl(trim(buffer))
+        if (buffer == '') cycle ! Skip blank or comment lines
+
+        p = scan(buffer, '=')
+        if (p /= 0) then
+            label = adjustl(trim(buffer(1:p-1)))
+            call lower_case(label)
+            if (trim(label) == 'list') then
+                in_list = .true.
+            else if (trim(label) == 'endlist') then
+                in_list = .false.
+                exit
+            end if
+        else if (in_list) then
+            n_irr_meth = n_irr_meth + 1
+        end if
+    end do
+    if (n_irr_meth == 0) then
+        print *, 'No irrigation methods listed in ', trim(xml%sim%irr_met_list_fn)
+        print *, 'Execution will be aborted...'
+        stop
+    end if
+
+    allocate(xml%irr%met(n_irr_meth))
+    xml%irr%met%irr_starts = xml%sim%start_irr_season
+    xml%irr%met%irr_ends = xml%sim%end_irr_season
+    xml%irr%met%h_maxpond = xml%sim%h_maxpond
+
+    rewind(free_unit)
+    line = 0; ios = 0
+
     do while (ios == 0)
         read(free_unit, '(A)', iostat=ios) buffer
         if (ios == 0) then
@@ -646,30 +683,22 @@ subroutine read_all_irr_methods(xml, debug)
                 label = buffer(1:p-1)
                 buffer = buffer(p+1:)
                 select case (label)
-                    case ('irrmethnum')
-                         ! number of irrigation method considered in the simulation
-                        read(buffer, *, iostat=ios) xml%sim%n_irr_meth
-                        allocate (xml%irr%met(xml%sim%n_irr_meth))
-                        ! set default values for irrigation methods from general setup
-                        do i = 1, xml%sim%n_irr_meth
-                            xml%irr%met(i)%irr_starts = xml%sim%start_irr_season
-                            xml%irr%met(i)%irr_ends = xml%sim%end_irr_season
-                            xml%irr%met(i)%h_maxpond = xml%sim%h_maxpond
-                        end do
                     case ('list')
-                        tablestart = line
                         ! List of the file with the irrigation methods
-                        do i = 1, xml%sim%n_irr_meth
-                            read(free_unit, *, iostat=ios) irr_method_fn
-                            line = line + 1
+                        do i = 1, n_irr_meth
+                            do
+                                read(free_unit, '(A)', iostat=ios) irr_method_fn
+                                if (ios /= 0) exit
+                                line = line + 1
+                                p = scan(irr_method_fn, '#')
+                                if (p /= 0) irr_method_fn = irr_method_fn(1:p-1)
+                                irr_method_fn = adjustl(trim(irr_method_fn))
+                                if (irr_method_fn /= '') exit
+                            end do
+                            if (ios /= 0) exit
                             call read_irr_method(trim(xml%sim%irr_met_path)//irr_method_fn, xml%irr%met, debug)
                         end do
                     case ('endlist')
-                        if ((line - tablestart - 1) > xml%sim%n_irr_meth) then
-                            stop 'Irrigation methods number (IrrMethNum) is higher than irrigation methods listed'
-                        else if ((line - tablestart - 1) < xml%sim%n_irr_meth) then
-                            stop 'Irrigation methods number (IrrMethNum) is lower than irrigation methods listed'
-                        end if
                     case default ! all other cases ...
                         print *, 'Skipping invalid label <',trim(label),'> at line ', line, ' of file: ', &
                             & trim(xml%sim%irr_met_list_fn)
@@ -708,7 +737,7 @@ subroutine read_spatial_info(info_spat, extent, sim, tab_CN2, tab_CN3, theta2_ri
             print *, 'Irrigation distribution parameters are not set'
         case (1:4)
             call read_irr_grid(info_spat, extent, sim)
-            call check_irr_grid(info_spat, sim)
+            call check_irr_grid(info_spat, sim, met)
             call calc_perc_booster_pars(info_spat, met, sim%quantiles)
         case default
             stop 'Simulation mode has been incorrectly set'
@@ -962,10 +991,11 @@ subroutine check_grid(info_spat, sim)
     end if
 end subroutine check_grid
 
-subroutine check_irr_grid(info_spat, sim)
+subroutine check_irr_grid(info_spat, sim, met)
     ! check irrigation parameters grids
     type(simulation),intent(inout)::sim
     type(spatial_info),intent(inout)::info_spat
+    type(par_method), dimension(:), intent(in) :: met
     integer::ios
     character(len=300)::dir
     integer :: line
@@ -973,7 +1003,7 @@ subroutine check_irr_grid(info_spat, sim)
     dir = sim%input_path
     line = 0
     ios = 0
-    call validate_irr_method_map(info_spat%irr_meth_id, info_spat%domain, sim%n_irr_meth, sim%id_irr_meth_fn)
+    call validate_irr_method_map(info_spat%irr_meth_id, info_spat%domain, size(met), sim%id_irr_meth_fn)
     select case (sim%mode)
         case (1)
             call overlay_domain(info_spat%irr_unit_id, info_spat%domain, sim%irr_units_fn)
