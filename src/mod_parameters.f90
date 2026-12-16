@@ -88,7 +88,6 @@ type simulation
     real(dp) :: y0 = 1.0                        ! y coordinate of the reference corner
     integer :: n_weather_stations = 1           ! Total number of weather stations
     integer :: n_lus = 0                        ! Number of land uses in the imported crop rotation table
-    integer :: n_crops = 1                      ! max number of crops per year
     logical :: f_cap_rise = .false.             ! if true, capillary rise is calculated
     logical :: f_shapearea = .false.            ! if true, use shapes area (for vectorialization)
     logical :: f_irandom                        ! if true, use user defined random values
