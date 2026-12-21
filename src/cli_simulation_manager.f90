@@ -443,7 +443,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                                      (wat%layer(2)%h_sat - bal_old%lyr(2)%h_soil) +                                           &!<-- replenish 2nd layer up to saturation
                                      (bal_old%h_eva + bal_old%lyr(2)%h_transp_pot))                                            !<-- add expected ET
                     end where
-                    call irrigate_rice(h_met_use, pheno, bal%h_eff_rain, theta2_rice%k_sat_2, is_rice_paddy) !<-- add expected percolation and subtract rain
+                    call irrigate_rice(h_met_use, pheno%pheno_stage, bal%h_eff_rain, theta2_rice%k_sat_2, is_rice_paddy) !<-- add expected percolation and subtract rain
 
                     call irrigation_use(info_spat%domain, info_spat%irr_unit_id, pheno%irrigation_class, info_spat%irr_meth_id, &
                                       & irr_units, (bal_old%lyr(1)%h_transp_pot+bal_old%lyr(2)%h_transp_pot),                   &

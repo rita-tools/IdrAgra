@@ -144,7 +144,7 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
         end where
     end where
 
-    call irrigate_rice(h_irr_temp,pheno,eff_rain,xrice_ksat,is_rice_paddy)
+    call irrigate_rice(h_irr_temp, pheno%pheno_stage, eff_rain, xrice_ksat, is_rice_paddy)
 
     ! split the irrigation matrix for each irrigation method
     ! n is the number of irrigation methods
@@ -212,7 +212,7 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
         h_irr_temp = 0.0D0
     end where
 
-    call irrigate_rice(h_irr_temp, pheno, eff_rain, xrice_ksat, is_rice_paddy)
+    call irrigate_rice(h_irr_temp, pheno%pheno_stage, eff_rain, xrice_ksat, is_rice_paddy)
 
     ! split the irrigation matrix for each irrigation method
     ! n is the number of irrigation methods
@@ -339,7 +339,7 @@ subroutine irrigation_scheduled(info_spat, doy_cur, year_cur, sch_irr, pheno, h_
         end if
     end do
 
-    call irrigate_rice(h_irr_temp, pheno, eff_rain, xrice_ksat, is_rice_paddy)
+    call irrigate_rice(h_irr_temp, pheno%pheno_stage, eff_rain, xrice_ksat, is_rice_paddy)
 
     ! split the irrigation matrix for each irrigation method
     ! n is the number of irrigation methods
@@ -349,11 +349,11 @@ subroutine irrigation_scheduled(info_spat, doy_cur, year_cur, sch_irr, pheno, h_
 
 end subroutine irrigation_scheduled
 
-subroutine irrigate_rice(h_irr, pheno, eff_rain, k_sat, is_rice_paddy)
+subroutine irrigate_rice(h_irr, pheno_stage, eff_rain, k_sat, is_rice_paddy)
     ! calculate irrigation event for paddy fields
     real(dp),dimension(:,:),intent(inout)::h_irr    ! TODO: externally set to equal the potential crop ET,
                                                     !       the soil water content to saturation and the ponding height
-    type(crop_pars_matrices),intent(in)::pheno
+    integer, dimension(:,:), intent(in) :: pheno_stage
     real(dp),dimension(:,:),intent(in)::eff_rain    ! effective rain
     real(dp),intent(in)::k_sat
     logical, dimension(:,:), intent(in) :: is_rice_paddy
@@ -366,7 +366,7 @@ subroutine irrigate_rice(h_irr, pheno, eff_rain, k_sat, is_rice_paddy)
         !where(h_irr<=h_irr_min) h_irr = h_irr_min       ! irrigation height at least equal to the minimum irrigation height
         !where(eff_rain>=h_irr) h_irr = 0.               ! if effective precipitation > irrigation height -> zero irrigation height
         ! adjust start and end of the season
-        where(pheno%k_cb < pheno%k_cb_old .or. pheno%pheno_stage == 4) h_irr = 0 ! %CG%: if last crop period don't irrigate
+        where(pheno_stage == 4) h_irr = 0 ! %CG%: if last crop period don't irrigate
     end where
 end subroutine irrigate_rice
 
