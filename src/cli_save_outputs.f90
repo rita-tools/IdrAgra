@@ -585,7 +585,6 @@ subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b2;', info_spat%b2%mat(x,y), ';0'
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b3;', info_spat%b3%mat(x,y), ';0'
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b4;', info_spat%b4%mat(x,y), ';0'
-            write(cell_info(i)%file%unit,'(a,g0,a)') 'Water depth [m];', info_spat%wat_tab%mat(x,y), ';0'
         else
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a3;', 'null', ';0'
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a4;', 'null', ';0'
@@ -593,7 +592,6 @@ subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b2;', 'null', ';0'
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b3;', 'null', ';0'
             write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b4;', 'null', ';0'
-            write(cell_info(i)%file%unit,'(a,g0,a)') 'Water depth [m];', 'null', ';0'
         end if
 
         select case (mode)
