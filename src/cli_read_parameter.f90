@@ -778,7 +778,7 @@ subroutine read_grid_files(info_spat, extent, sim)
     call read_grid(trim(dir)//trim(sim%n_II_fn)//'.asc',info_spat%fact_n(2),sim,extent)
     ! CN method parameters: slope, hydrologic condition (dren) and hydrologic soil group (hydr_gr)
     call read_grid(trim(dir)//trim(sim%slope_fn)//'.asc',info_spat%slope,sim,extent)
-    info_spat%slope%mat = info_spat%slope%mat/100  ! Slopes are converted to percentage: x/100 = 0.x
+    info_spat%slope%mat = info_spat%slope%mat/100  ! Convert percent slope to rise/run (m/m)
     call read_grid(trim(dir)//trim(sim%dren_fn)//'.asc',info_spat%drainage,sim,extent)
     call read_grid(trim(dir)//trim(sim%hydr_group_fn)//'.asc',info_spat%hydr_gr,sim,extent)
 

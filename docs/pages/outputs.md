@@ -99,11 +99,8 @@ When `cells.txt` is present in the working directory, its selections produce ann
 ```text
 <year>_cell_<row>_<col>.csv
 <year>_cellinfo_<row>_<col>.csv
-<year>_cellparameters_<row>_<col>.csv
+<year>_phenology_<row>_<col>.csv
 ```
 
-The main `cell` table is a daily time series. The `cellinfo` and `cellparameters` tables record the selected cell's input identifiers and parameters. Optional detailed files use `_convergence_`, `_cellevaporation_`, and `_cellrunoff_` in their names.
-
-:::{container} manual-code-divergence
-**Manual/code divergence to review.** The manual associates `-v` with producing all or debug outputs. In IdrAgra, `-v` only adds console messages; use the {ref}`output switches <parameter-output-controls>` to select files, or `-s` for the reduced irrigation-map summary.
-:::
+The `cell` and `phenology` tables are daily time series. The `cellinfo` table records the selected cell's and its crops' input identifiers and parameters. Parameter names include the measurement unit or scale in square brackets where applicable. Slope is recorded as rise over run (m/m), so an input slope of 5% appears as 0.05.
+Attitional detailed files such as `_convergence_`, `_cellevaporation_`, and `_cellrunoff_` are only generated when their dedicated idragra_parameters.txt switches are on.

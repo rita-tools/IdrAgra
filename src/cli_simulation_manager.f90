@@ -242,8 +242,8 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 call open_scheduled_irrigation(trim(pars%sim%watsour_path)//trim(pars%sim%sched_irr_fn), irr_sch, debug)
         end if
 
-        call initialize_yearly_outputs(pars, y, info_meteo, info_spat,                   &
-                                     & irr_units, out_tbl_list, yr_map, yield, yr_deb_map)
+        call initialize_yearly_outputs(pars, y, info_meteo, info_spat, irr_units, out_tbl_list, yr_map,     &
+                                     & yield, yr_deb_map, crops, crop_rotations, pars%sim%co2_conc(year_idx))
 
         !%PS%: Divide the yearly period into output-accumulation intervals according to output time-step
         select case (pars%sim%step_out)
@@ -300,10 +300,6 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
             ! Inizialization on first day of simulation
             first_day: if (dos == 1) then
-
-                if (pars%sim%f_out_cells) call write_cell_prod(out_tbl_list%prod_info, crops,                  &
-                                                             & crop_rotations, pars%sim%co2_conc(year_idx),    &
-                                                             & info_spat%soil_use_id%mat, info_spat%irandom%mat)
 
                 day_from_irr=-9999
                 esp_perc=1.
@@ -962,7 +958,8 @@ subroutine initialize_yearly_crop_state(pars, year, info_spat, rotations, yield)
 end subroutine initialize_yearly_crop_state
 
 ! Initialization of yearly *.csv output files
-subroutine initialize_yearly_outputs(pars, year, info_meteo, info_spat, irr_units, out_tbl_list, yr_map, yield, yr_deb_map)
+subroutine initialize_yearly_outputs(pars, year, info_meteo, info_spat, irr_units, out_tbl_list, &
+                                   & yr_map, yield, yr_deb_map, crops, rotations, co2            )
 
     type(parameters), intent(in) :: pars
     integer, intent(in) :: year
@@ -973,6 +970,9 @@ subroutine initialize_yearly_outputs(pars, year, info_meteo, info_spat, irr_unit
     type(annual_map), intent(inout) :: yr_map
     type(yield_t), intent(inout) :: yield
     type(annual_debug_map), intent(inout) :: yr_deb_map
+    type(crop_definition), intent(in) :: crops(:)
+    type(crop_rotation), intent(in) :: rotations(:)
+    real(dp), intent(in) :: co2
 
     if (pars%sim%mode == 1) then
         call init_cell_output_by_year(out_tbl_list, pars%sim%path, itoa(year), info_meteo%filename,                     &
@@ -984,7 +984,7 @@ subroutine initialize_yearly_outputs(pars, year, info_meteo, info_spat, irr_unit
 
     if(pars%sim%f_out_cells)then
         call write_cell_info(info_spat, out_tbl_list%cell_info, pars%sim%mode, pars%sim%f_cap_rise, &
-                           & pars%depth%ze_fix, pars%depth%zr_fix, year                )
+                           & pars%depth%ze_fix, pars%depth%zr_fix, year, crops, rotations, co2      )
     end if
 
     call init_yearly_output_file(yr_map, pars%sim%path, itoa(year), pars%sim)

@@ -40,7 +40,6 @@ type output_table_list
     type(output)::q_un_col                                  ! daily discharge estimated for collective non-monitored sources [m3/s]
     type(cell_output),dimension(:),pointer::cell_info       ! pedo-hydrological parameters of the sampled cell
     type(cell_output),dimension(:),pointer::cell_conv       ! model resolution convergence
-    type(cell_output),dimension(:),pointer::prod_info       ! productivity and crop parameters
     type(cell_output),dimension(:),pointer::cell_pheno      ! daily crop phenology outputs
     type(cell_output),dimension(:),pointer::cell_eva        ! evaporation process outputs
     type(cell_output),dimension(:),pointer::cell_cn         ! CN & runoff process outputs
@@ -158,7 +157,6 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
     character(len=300) :: comment, buffer, label
     integer :: line, table_start, p
 
-
     ! TODO: move to a separate subroutine
     line = 0
     if (f_cell_exists .eqv. .true.) then
@@ -187,7 +185,7 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
                         case ('ncells')
                             read (buffer, *, iostat = ios) n_cells
                             allocate(out_tbl_list%sample_cells(n_cells),out_tbl_list%cell_info(n_cells), &
-                                & out_tbl_list%prod_info(n_cells),out_tbl_list%cell_pheno(n_cells))
+                                & out_tbl_list%cell_pheno(n_cells))
                             if (sim%prt_cell_convergence=='y') allocate(out_tbl_list%cell_conv(n_cells))
                             if (sim%prt_cell_evaporation=='y') allocate(out_tbl_list%cell_eva(n_cells))
                             if (sim%prt_cell_runoff=='y') allocate(out_tbl_list%cell_cn(n_cells))
@@ -219,8 +217,6 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
 
         out_tbl_list%cell_info%coord%row=out_tbl_list%sample_cells%coord%row
         out_tbl_list%cell_info%coord%col=out_tbl_list%sample_cells%coord%col
-        out_tbl_list%prod_info%coord%row=out_tbl_list%sample_cells%coord%row
-        out_tbl_list%prod_info%coord%col=out_tbl_list%sample_cells%coord%col
         out_tbl_list%cell_pheno%coord%row=out_tbl_list%sample_cells%coord%row
         out_tbl_list%cell_pheno%coord%col=out_tbl_list%sample_cells%coord%col
 
@@ -260,16 +256,9 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
             write(col_str,*)out_tbl_list%cell_info(i)%coord%col
             out_tbl_list%cell_info(i)%file%fn =trim(adjustl(yr))//'_cellinfo_'//trim(adjustl(row_str)) &
                 & //'_'//trim(adjustl(col_str))//'.csv'
-            call init_cell_output_file(out_tbl_list%cell_info(i)%file%unit,trim(path)//trim(adjustl(out_tbl_list%cell_info(i)%file%fn)), 'input files')
-        end do
-
-        do i=1,size(out_tbl_list%prod_info)
-        ! cell parameter
-            write(row_str,*)out_tbl_list%prod_info(i)%coord%row
-            write(col_str,*)out_tbl_list%prod_info(i)%coord%col
-            out_tbl_list%prod_info(i)%file%fn =trim(adjustl(yr))//'_cellparameters_'//trim(adjustl(row_str)) &
-                & //'_'//trim(adjustl(col_str))//'.csv'
-            call init_cell_output_file(out_tbl_list%prod_info(i)%file%unit,trim(path)//trim(adjustl(out_tbl_list%prod_info(i)%file%fn)), 'input files')
+            call init_cell_output_file(out_tbl_list%cell_info(i)%file%unit,                          &
+                                     & trim(path)//trim(adjustl(out_tbl_list%cell_info(i)%file%fn)), &
+                                     & 'Parameter;Value;Refers to crop n.'                           )
         end do
 
         ! Daily crop phenology in one place for debugging and downstream analysis.
@@ -480,14 +469,13 @@ subroutine close_cell_output_by_year(out_tbl_list, mode, f_cell_exists, sim, n_n
         do i=1,size(out_tbl_list%sample_cells)
             close(out_tbl_list%sample_cells(i)%file%unit)
             close(out_tbl_list%cell_info(i)%file%unit)
-            close(out_tbl_list%prod_info(i)%file%unit)
             close(out_tbl_list%cell_pheno(i)%file%unit)
             if (sim%prt_cell_convergence=='y') close(out_tbl_list%cell_conv(i)%file%unit)
             if (sim%prt_cell_evaporation=='y') close(out_tbl_list%cell_eva(i)%file%unit)
             if (sim%prt_cell_runoff=='y') close(out_tbl_list%cell_cn(i)%file%unit)
         end do
 
-        deallocate(out_tbl_list%sample_cells,out_tbl_list%cell_info,out_tbl_list%prod_info,out_tbl_list%cell_pheno)
+        deallocate(out_tbl_list%sample_cells, out_tbl_list%cell_info, out_tbl_list%cell_pheno)
         if (sim%prt_cell_convergence=='y') deallocate(out_tbl_list%cell_conv)   !to re-allocate them the year after
         if (sim%prt_cell_evaporation=='y') deallocate(out_tbl_list%cell_eva)
         if (sim%prt_cell_runoff=='y')deallocate(out_tbl_list%cell_cn)
@@ -506,7 +494,7 @@ subroutine close_cell_output_by_year(out_tbl_list, mode, f_cell_exists, sim, n_n
 
 end subroutine close_cell_output_by_year
 
-subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix, sim_year)
+subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix, sim_year, crops, rotations, co2)
     ! write parameters of control cells to "cellinfo" files (one every year for each control cell)
 
     type(spatial_info),intent(in) :: info_spat
@@ -515,7 +503,10 @@ subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix
     integer, intent(in) :: mode
     logical, intent(in) :: f_caprise       ! if true, capillary rise is activated
     integer, intent(in) :: sim_year        ! year this output file refers to
-    integer :: x, y, i, k
+    type(crop_definition), intent(in) :: crops(:)
+    type(crop_rotation), intent(in) :: rotations(:)
+    real(dp), intent(in) :: co2
+    integer :: x, y, i, k, land_use
 
     do i=1,size(cell_info)
         x=cell_info(i)%coord%row
@@ -531,123 +522,128 @@ subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix
             print *, 'Execution will be aborted...'
             stop
         end if
-        write(cell_info(i)%file%unit,*)'Domain; ', info_spat%domain%mat(x,y)
-        write(cell_info(i)%file%unit,*)'Slope; ', info_spat%slope%mat(x,y)
-        write(cell_info(i)%file%unit,*)'Soil use; ', info_spat%soil_use_id%mat(x,y)
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Domain;', info_spat%domain%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Slope [m/m];', info_spat%slope%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Soil use;', info_spat%soil_use_id%mat(x,y), ';0'
         select case (mode)
             case (0,2:3)
-                write(cell_info(i)%file%unit,*)'Irrigation subdistrict; null'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation subdistrict;', 'null', ';0'
             case (1,4)
-                write(cell_info(i)%file%unit,*)'Irrigation subdistrict; ', info_spat%irr_unit_id%mat(x,y)
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation subdistrict;', info_spat%irr_unit_id%mat(x,y), ';0'
             case default
         end select
         select case (mode)
             case (0)
-                write(cell_info(i)%file%unit,*)'Irrigation method; null'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation method;', 'null', ';0'
             case (1:4)
-                write(cell_info(i)%file%unit,*)'Irrigation method; ', info_spat%irr_meth_id%mat(x,y)
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation method;', info_spat%irr_meth_id%mat(x,y), ';0'
             case default
         end select
         select case (mode)
             case (0,1,3)
-                write(cell_info(i)%file%unit,*)'Method efficiency; null'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Method efficiency;', 'null', ';0'
             case (2,4)
-                write(cell_info(i)%file%unit,*)'Method efficiency; ', info_spat%eff_met%mat(x,y)
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Method efficiency;', info_spat%eff_met%mat(x,y), ';0'
             case default
         end select
         select case (mode)
             case (0, 2, 3)
-                write(cell_info(i)%file%unit,*)'Conveyance efficiency; null' ! %RR%
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Conveyance efficiency;', 'null', ';0' ! %RR%
             case (1, 4)
-                write(cell_info(i)%file%unit,*)'Conveyance efficiency; ', info_spat%eff_net%mat(x,y)! %RR%
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'Conveyance efficiency;', info_spat%eff_net%mat(x,y), ';0' ! %RR%
             case default
         end select
-        write(cell_info(i)%file%unit,*)'Hydrologic soil group; ', info_spat%hydr_gr%mat(x,y)
-        write(cell_info(i)%file%unit,*)'Hydrologic condition; ', info_spat%drainage%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaI_sat; ', info_spat%theta(1)%sat%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaI_fc; ', info_spat%theta(1)%FC%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaI_wp; ', info_spat%theta(1)%WP%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaI_r; ', info_spat%theta(1)%r%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaII_sat; ', info_spat%theta(2)%sat%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaII_fc; ', info_spat%theta(2)%FC%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaII_wp; ', info_spat%theta(2)%WP%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ThetaII_r; ', info_spat%theta(2)%r%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ksat_I; ', info_spat%k_sat(1)%mat(x,y)
-        write(cell_info(i)%file%unit,*)'ksat_II; ', info_spat%k_sat(2)%mat(x,y)
-        write(cell_info(i)%file%unit,*)'expn_I; ', info_spat%fact_n(1)%mat(x,y)
-        write(cell_info(i)%file%unit,*)'expn_II; ', info_spat%fact_n(2)%mat(x,y)
-        write(cell_info(i)%file%unit,*)"1st layer's thickness; ", ze_fix
-        write(cell_info(i)%file%unit,*)"2nd layer's max thickness; ", zr_fix
-        write(cell_info(i)%file%unit,*)'Simulation year; ', sim_year
-        if (f_caprise .eqv. .true.) then
-            write(cell_info(i)%file%unit,*)'CapFluxParam_a3; ', info_spat%a3%mat(x,y)
-            write(cell_info(i)%file%unit,*)'CapFluxParam_a4; ', info_spat%a4%mat(x,y)
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b1; ', info_spat%b1%mat(x,y)
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b2; ', info_spat%b2%mat(x,y)
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b3; ', info_spat%b3%mat(x,y)
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b4; ', info_spat%b4%mat(x,y)
-            write(cell_info(i)%file%unit,*)'Water depth; ', info_spat%wat_tab%mat(x,y)
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Hydrologic soil group;', info_spat%hydr_gr%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Hydrologic condition;', info_spat%drainage%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaI_sat [m3/m3];', info_spat%theta(1)%sat%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaI_fc [m3/m3];', info_spat%theta(1)%FC%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaI_wp [m3/m3];', info_spat%theta(1)%WP%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaI_r [m3/m3];', info_spat%theta(1)%r%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaII_sat [m3/m3];', info_spat%theta(2)%sat%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaII_fc [m3/m3];', info_spat%theta(2)%FC%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaII_wp [m3/m3];', info_spat%theta(2)%WP%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ThetaII_r [m3/m3];', info_spat%theta(2)%r%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ksat_I [cm/h];', info_spat%k_sat(1)%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'ksat_II [cm/h];', info_spat%k_sat(2)%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'expn_I;', info_spat%fact_n(1)%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'expn_II;', info_spat%fact_n(2)%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') "1st layer's thickness [m];", ze_fix, ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') "2nd layer's max thickness [m];", zr_fix, ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Simulation year;', sim_year, ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Simulation mode;', mode, ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation season start DOY;', info_spat%irr_starts%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation season end DOY;', info_spat%irr_ends%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'Capillary rise flag;', merge(1, 0, f_caprise), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'irandom;', info_spat%irandom%mat(x,y), ';0'
+        if (f_caprise) then
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a3;', info_spat%a3%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a4;', info_spat%a4%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b1;', info_spat%b1%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b2;', info_spat%b2%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b3;', info_spat%b3%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b4;', info_spat%b4%mat(x,y), ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'Water depth [m];', info_spat%wat_tab%mat(x,y), ';0'
         else
-            write(cell_info(i)%file%unit,*)'CapFluxParam_a3; null'
-            write(cell_info(i)%file%unit,*)'CapFluxParam_a4; null'
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b1; null'
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b2; null'
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b3; null'
-            write(cell_info(i)%file%unit,*)'CapFluxParam_b4; null'
-            write(cell_info(i)%file%unit,*)'Water depth; null'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a3;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_a4;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b1;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b2;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b3;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'CapFluxParam_b4;', 'null', ';0'
+            write(cell_info(i)%file%unit,'(a,g0,a)') 'Water depth [m];', 'null', ';0'
         end if
 
         select case (mode)
             case (1:4)
-                write(cell_info(i)%file%unit,*)'am_perc1; ', info_spat%a_perc(1)%mat(x,y)
-                write(cell_info(i)%file%unit,*)'am_perc2; ', info_spat%a_perc(2)%mat(x,y)
-                write(cell_info(i)%file%unit,*)'bm_perc1; ', info_spat%b_perc(1)%mat(x,y)
-                write(cell_info(i)%file%unit,*)'bm_perc2; ', info_spat%b_perc(2)%mat(x,y)
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'am_perc1;', info_spat%a_perc(1)%mat(x,y), ';0'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'am_perc2;', info_spat%a_perc(2)%mat(x,y), ';0'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'bm_perc1;', info_spat%b_perc(1)%mat(x,y), ';0'
+                write(cell_info(i)%file%unit,'(a,g0,a)') 'bm_perc2;', info_spat%b_perc(2)%mat(x,y), ';0'
             case default
         end select
 
         do k=1,size(info_spat%weight_ws)
-            write(cell_info(i)%file%unit,*) 'Meteorological Station nr', k ,'; ',info_spat%weight_ws(k)%mat(x,y)
+            write(cell_info(i)%file%unit,'(a,i0,a,g0,a)') 'Meteorological Station nr ', k, ';', &
+                & info_spat%weight_ws(k)%mat(x,y), ';0'
         end do
+        land_use = info_spat%soil_use_id%mat(x,y)
+        if (land_use < 1 .or. land_use > size(rotations)) cycle
+        call write_cell_rotation(cell_info(i)%file%unit, crops, rotations(land_use), co2)
     end do
 end subroutine write_cell_info
 
-subroutine write_cell_prod(info_prod, crops, rotations, co2, soil_use, irandom)
-    ! Print parameters of the rotation defined for each sampled cell.
+subroutine write_cell_rotation(unit, crops, rotation, co2)
     ! Actual sowing and harvest dates are decided by daily phenology.
-    type(cell_output), dimension(:), intent(in) :: info_prod
+    integer, intent(in) :: unit
     type(crop_definition), intent(in) :: crops(:)
-    type(crop_rotation), intent(in) :: rotations(:)
+    type(crop_rotation), intent(in) :: rotation
     real(dp), intent(in) :: co2
-    integer, intent(in) :: soil_use(:,:), irandom(:,:)
-    integer :: output_idx, row, col, land_use, slot, crop_id, unit
+    integer :: slot, crop_id, stage
+    character(len=1) :: stage_label
 
-    do output_idx = 1, size(info_prod)
-        row = info_prod(output_idx)%coord%row
-        col = info_prod(output_idx)%coord%col
-        unit = info_prod(output_idx)%file%unit
-        land_use = soil_use(row,col)
-        if (land_use < 1 .or. land_use > size(rotations)) cycle
-        if (.not. allocated(rotations(land_use)%crop_ids)) cycle
-
-        do slot = 1, size(rotations(land_use)%crop_ids)
-            crop_id = rotations(land_use)%crop_ids(slot)
-            write(unit,*) 'CropId; ', slot, '; ', crop_id
-            write(unit,*) 'WPadj; ', slot, '; ', adjust_water_productivity( &
-                & crops(crop_id)%water_productivity, co2, crops(crop_id)%sink_strength)
-            write(unit,*) 'HI; ', slot, '; ', crops(crop_id)%harvest_index
-            write(unit,*) 'KyT; ', slot, '; ', crops(crop_id)%yield_response_total
-            write(unit,*) 'Ky1-Ky4; ', slot, '; ', crops(crop_id)%yield_response_stage
-            write(unit,*) 'Tcrit/Tlim; ', slot, '; ', crops(crop_id)%heat_stress_temp_crit, &
-                & crops(crop_id)%heat_stress_temp_lim
-            write(unit,*) 'Kcbmin/Kcbmax; ', slot, '; ', minval(crops(crop_id)%k_cb), &
-                & maxval(crops(crop_id)%k_cb)
-            write(unit,*) 'SowingDOYmin/Delay; ', slot, '; ', crops(crop_id)%sowing_doy_min, &
-                & crops(crop_id)%sowing_delay_max
+    if (.not. allocated(rotation%crop_ids)) return
+    do slot = 1, size(rotation%crop_ids)
+        crop_id = rotation%crop_ids(slot)
+        write(unit,'(a,g0,a,i0)') 'CropId;', crop_id, ';', slot
+        write(unit,'(a,g0,a,i0)') 'WPadj;', adjust_water_productivity( &
+            & crops(crop_id)%water_productivity, co2, crops(crop_id)%sink_strength), ';', slot
+        write(unit,'(a,g0,a,i0)') 'HI;', crops(crop_id)%harvest_index, ';', slot
+        write(unit,'(a,g0,a,i0)') 'KyT;', crops(crop_id)%yield_response_total, ';', slot
+        do stage = 1, 4
+            write(stage_label,'(i1)') stage
+            write(unit,'(a,g0,a,i0)') 'Ky'//stage_label//';', crops(crop_id)%yield_response_stage(stage), ';', slot
         end do
-        write(unit,*) 'irandom; ', irandom(row,col)
+        write(unit,'(a,g0,a,i0)') 'Tcrit;', crops(crop_id)%heat_stress_temp_crit, ';', slot
+        write(unit,'(a,g0,a,i0)') 'Tlim;', crops(crop_id)%heat_stress_temp_lim, ';', slot
+        write(unit,'(a,g0,a,i0)') 'Kcbmin;', minval(crops(crop_id)%k_cb), ';', slot
+        write(unit,'(a,g0,a,i0)') 'Kcbmax;', maxval(crops(crop_id)%k_cb), ';', slot
+        write(unit,'(a,g0,a,i0)') 'SowingDOYmin;', crops(crop_id)%sowing_doy_min, ';', slot
+        write(unit,'(a,g0,a,i0)') 'SowingDelay [days];', crops(crop_id)%sowing_delay_max, ';', slot
+        write(unit,'(a,g0,a,i0)') 'Irrigation flag;', merge(1, 0, crops(crop_id)%is_irrigated), ';', slot
+        write(unit,'(a,g0,a,i0)') 'Target GDD;', maxval(crops(crop_id)%gdd) * crops(crop_id)%max_cuts, ';', slot
+        write(unit,'(a,g0,a,i0)') 'Crop name;', trim(crops(crop_id)%crop_name), ';', slot
     end do
-end subroutine write_cell_prod
+end subroutine write_cell_rotation
 
 subroutine init_step_output(a_step_map,domain)
     type(step_map)::a_step_map
