@@ -42,7 +42,7 @@ ifeq ($(debug),1)
    LDFLAGS = -g
 else
    SUFFIX :=
-   FFLAGS = -ffree-line-length-0 -ffast-math -O3
+   FFLAGS = -ffree-line-length-0 -O3  #%PS%: -ffast-math can make runs slightly faster (around 5%); but might be unsafe in some cases. I'd keep it disabled unless the speedup is necessary in some big simulations.
    LDFLAGS =
 endif
 

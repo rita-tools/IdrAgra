@@ -3,5 +3,6 @@
         "!go",
         "FortranFixedForm",
         "FortranFreeForm"
-    ]
+    ],
+    "python.terminal.activateEnvironment": false
 }
