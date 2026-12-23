@@ -21,7 +21,7 @@ type meteo_info
     real(dp)::T_max                 ! maximum daily temperature [°C]
     real(dp)::T_min                 ! minimum daily temperature [°C]
     real(dp)::P                     ! daily precipitation [mm]
-    real(dp)::P_cum                 ! cumulative precipitation from the next forecast_day days [mm] (currently unused)
+    real(dp)::P_cum                 ! cumulative precipitation for today and the next forecast_day days [mm]
     real(dp)::RH_max                ! maximum volumetric air moisture [%]
     real(dp)::RH_min                ! minimum volumetric air moisture [%]
     real(dp)::wind_vel              ! wind velocity at 2 m height [m/s]

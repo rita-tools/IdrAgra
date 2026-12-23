@@ -326,11 +326,10 @@ across equivalent runs [T/F].
 ### `Forecast_day`
 
 :::{container} parameter-summary
-**Type:** Integer  ·  **Default:** `5`
+**Type:** Integer  ·  **Default:** `0`
 :::
 
-Forecast_day: forecast horizon or reference day used by forecast-related  
-calculations.
+Number of days after the current day to include in cumulative forecast precipitation. Zero uses the current day only. A negative value disables the forecast check.
 
 ### `h_lim_forecast`
 

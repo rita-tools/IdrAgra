@@ -488,6 +488,9 @@ subroutine read_sim_parameters(file_xml, xml, reckless)
         xml%sim%final_condition = xml%sim%path
     end if
 
+    !%PS%: even with forecast_day < 0 the code still performs the forecast check; make sure it never triggers
+    if (xml%sim%forecast_day < 0) xml%sim%h_lim_forecast = huge(xml%sim%h_lim_forecast)
+
     close(unit_txt)
 end subroutine read_sim_parameters
 
