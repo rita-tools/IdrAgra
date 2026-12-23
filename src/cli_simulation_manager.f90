@@ -982,9 +982,9 @@ subroutine initialize_yearly_outputs(pars, year, info_meteo, info_spat, irr_unit
                                     & pars%sim%mode, pars%sim%f_out_cells, pars%sim                 )
     end if
 
-    if(pars%sim%f_out_cells)then
-        call write_cell_info(info_spat, out_tbl_list%cell_info, pars%sim%mode, pars%sim%f_cap_rise, &
-                           & pars%depth%ze_fix, pars%depth%zr_fix, year, crops, rotations, co2      )
+    if (pars%sim%f_out_cells) then
+        call write_cell_info(info_spat, out_tbl_list%cell_info, pars%sim%mode, pars%sim%f_cap_rise,                    &
+                           & pars%depth%ze_fix, pars%depth%zr_fix, year, crops, rotations, co2, pars%sim%h_lim_forecast)
     end if
 
     call init_yearly_output_file(yr_map, pars%sim%path, itoa(year), pars%sim)
@@ -1077,7 +1077,7 @@ subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_ir
                         ! new variables
                         & ';', pheno%RF_e(xx,yy),';',pheno%RF_t(xx,yy),';',pheno%r_stress(xx,yy), &
                         & ';', wat%layer(2)%h_r(xx,yy),';',wat%layer(2)%h_wp(xx,yy),';',wat%layer(2)%h_fc(xx,yy),';',wat%layer(2)%h_sat(xx,yy), &
-                        & ';', info_spat%h_maxpond%mat(xx,yy)
+                        & ';', info_spat%h_maxpond%mat(xx,yy), ';', meteo%P_cum(xx,yy)
 
                 case (1)
                     write(out_tbl%sample_cells(i)%file%unit,*)doy, &
@@ -1102,7 +1102,7 @@ subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_ir
                         ! new variables
                         & ';', pheno%RF_e(xx,yy),';',pheno%RF_t(xx,yy),';',pheno%r_stress(xx,yy), &
                         & ';', wat%layer(2)%h_r(xx,yy),';',wat%layer(2)%h_wp(xx,yy),';',wat%layer(2)%h_fc(xx,yy),';',wat%layer(2)%h_sat(xx,yy), &
-                        & ';', info_spat%h_maxpond%mat(xx,yy)
+                        & ';', info_spat%h_maxpond%mat(xx,yy), ';', meteo%P_cum(xx,yy)
                 case default
             end select
         end do

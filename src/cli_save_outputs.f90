@@ -247,7 +247,7 @@ subroutine init_cell_output_by_year(out_tbl_list,path,yr,id_ws_list, mode, f_cel
                 & 'espperc1'//'; '//'espperc2'//'; '//'irr_loss_mm'//'; '//&
                 & 'RF_e'//'; '//'RF_t'//'; '//'r_stress'//'; '//&
                 & 'h_r'//'; '//'h_wp'//'; '//'h_fc'//'; '//'h_sat'//&
-                & '; '//'h_maxpond')
+                & '; '//'h_maxpond'//'; '//'forecasted rain [mm]')
         end do
 
         ! cell info
@@ -494,12 +494,14 @@ subroutine close_cell_output_by_year(out_tbl_list, mode, f_cell_exists, sim, n_n
 
 end subroutine close_cell_output_by_year
 
-subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix, sim_year, crops, rotations, co2)
+subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix, &
+                         & sim_year, crops, rotations, co2, h_lim_forecast        )
     ! write parameters of control cells to "cellinfo" files (one every year for each control cell)
 
     type(spatial_info),intent(in) :: info_spat
     type(cell_output),dimension(:),intent(in) :: cell_info
     real(dp), intent(in) :: ze_fix, zr_fix ! depth of the 1st and 2nd soil layers
+    real(dp), intent(in) :: h_lim_forecast    ! Rainfall threshold for preventing irrigation [mm]
     integer, intent(in) :: mode
     logical, intent(in) :: f_caprise       ! if true, capillary rise is activated
     integer, intent(in) :: sim_year        ! year this output file refers to
@@ -573,6 +575,7 @@ subroutine write_cell_info(info_spat, cell_info, mode, f_caprise, ze_fix, zr_fix
         write(cell_info(i)%file%unit,'(a,g0,a)') 'Simulation mode;', mode, ';0'
         write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation season start DOY;', info_spat%irr_starts%mat(x,y), ';0'
         write(cell_info(i)%file%unit,'(a,g0,a)') 'Irrigation season end DOY;', info_spat%irr_ends%mat(x,y), ';0'
+        write(cell_info(i)%file%unit,'(a,g0,a)') 'h_lim_forecast [mm];', h_lim_forecast, ';0'
         write(cell_info(i)%file%unit,'(a,g0,a)') 'Capillary rise flag;', merge(1, 0, f_caprise), ';0'
         write(cell_info(i)%file%unit,'(a,g0,a)') 'irandom;', info_spat%irandom%mat(x,y), ';0'
         if (f_caprise) then
