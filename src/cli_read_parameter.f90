@@ -703,10 +703,8 @@ subroutine read_all_irr_methods(xml, debug)
                         end do
                     case ('endlist')
                     case default ! all other cases ...
-                        print *, 'Skipping invalid label <',trim(label),'> at line ', line, ' of file: ', &
+                        print *, 'Skipping invalid or obsolete label <',trim(label),'> at line ', line, ' of file: ', &
                             & trim(xml%sim%irr_met_list_fn)
-                        print *, 'Execution will be aborted...'
-                        stop
                 end select
             end if
         end if
