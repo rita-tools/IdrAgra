@@ -9,7 +9,7 @@ type layer_balance_matrices
     real(dp) ,dimension(:,:), allocatable :: thickness      ! layer thickness [m]
     real(dp) ,dimension(:,:), allocatable :: h_soil         ! water storage [mm]
     real(dp) ,dimension(:,:), allocatable :: t_soil         ! volumetric water content [m3/m3]
-    real(dp) ,dimension(:,:), allocatable :: h_transp_act   ! actual transpiration [mm]
+    real(dp) ,dimension(:,:), allocatable :: h_transp       ! actual transpiration [mm]
     real(dp) ,dimension(:,:), allocatable :: h_transp_pot   ! potential transpiration [mm]
     real(dp) ,dimension(:,:), allocatable :: h_perc         ! percolation leaving the layer [mm]
     real(dp), dimension(:,:), allocatable :: h_eva          ! actual evaporation [mm]

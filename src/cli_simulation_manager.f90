@@ -583,7 +583,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                                 & wat_bal_hour%lyr(1)%h_soil(i,j), wat_bal_hour%h_inf(i,j), &
                                 & wat_bal_hour%lyr(1)%h_eva(i,j), wat_bal_hour%lyr(1)%h_eva_pot(i,j), &
                                 & wat_bal_hour%lyr(1)%h_perc(i,j), wat_bal_hour%h_pond_start(i,j), wat_bal_hour%h_pond_end(i,j), &
-                                & wat_bal_hour%lyr(1)%h_transp_act(i,j), wat_bal_hour%lyr(1)%h_transp_pot(i,j), &
+                                & wat_bal_hour%lyr(1)%h_transp(i,j), wat_bal_hour%lyr(1)%h_transp_pot(i,j), &
                                 & pheno%k_cb(i,j), pheno%p_day(i,j),  meteo%et0(i,j)*pars%fet0(hour), wat_bal_hour%k_e(i,j), &
                                 & wat_bal_hour%k_r(i,j), wat_bal_hour%k_s_dry(i,j), wat_bal_hour%k_s_sat(i,j),&
                                 & wat_bal_hour%k_s(i,j), wat%kc_max(i,j), wat%few(i,j), pheno%RF_e(i,j), &
@@ -594,7 +594,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
 
                             ! water balance for the transpirative layer
                             if (bal%lyr(2)%thickness(i,j) > 0._dp) then
-                                call water_balance_transp_lay(wat_bal_hour%lyr(2)%h_soil(i,j), wat_bal_hour%lyr(2)%h_transp_act(i,j), &
+                                call water_balance_transp_lay(wat_bal_hour%lyr(2)%h_soil(i,j), wat_bal_hour%lyr(2)%h_transp(i,j), &
                                     & wat_bal_hour%lyr(2)%h_transp_pot(i,j), wat_bal_hour%lyr(2)%h_perc(i,j), &
                                     & wat_bal_hour%lyr(1)%h_perc(i,j), &
                                     & wat_bal_hour%k_s_dry(i,j),wat_bal_hour%k_s_sat(i,j), wat_bal_hour%k_s(i,j), &
@@ -613,7 +613,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                             else
                                 !%PS%: No 2nd layer is allowed if root is very shallow; drainage from layer 1 leaves the profile directly
                                 wat_bal_hour%lyr(2)%h_soil(i,j) = 0.0D0
-                                wat_bal_hour%lyr(2)%h_transp_act(i,j) = 0.0D0
+                                wat_bal_hour%lyr(2)%h_transp(i,j) = 0.0D0
                                 wat_bal_hour%lyr(2)%h_transp_pot(i,j) = 0.0D0
                                 wat_bal_hour%lyr(2)%h_perc(i,j) = wat_bal_hour%lyr(1)%h_perc(i,j)
                                 wat_bal_hour%h_caprise(i,j) = 0.0D0
@@ -641,11 +641,11 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 bal%h_inf = bal%h_inf + wat_bal_hour%h_inf
                 bal%lyr(1)%h_eva = bal%lyr(1)%h_eva + wat_bal_hour%lyr(1)%h_eva
                 bal%lyr(1)%h_eva_pot = bal%lyr(1)%h_eva_pot + wat_bal_hour%lyr(1)%h_eva_pot
-                bal%lyr(1)%h_transp_act = bal%lyr(1)%h_transp_act + wat_bal_hour%lyr(1)%h_transp_act
+                bal%lyr(1)%h_transp = bal%lyr(1)%h_transp + wat_bal_hour%lyr(1)%h_transp
                 bal%lyr(1)%h_transp_pot = bal%lyr(1)%h_transp_pot + wat_bal_hour%lyr(1)%h_transp_pot
                 bal%lyr(1)%h_perc = bal%lyr(1)%h_perc + wat_bal_hour%lyr(1)%h_perc
                 bal%lyr(2)%h_soil = wat_bal_hour%lyr(2)%h_soil
-                bal%lyr(2)%h_transp_act = bal%lyr(2)%h_transp_act + wat_bal_hour%lyr(2)%h_transp_act
+                bal%lyr(2)%h_transp = bal%lyr(2)%h_transp + wat_bal_hour%lyr(2)%h_transp
                 bal%lyr(2)%h_transp_pot = bal%lyr(2)%h_transp_pot + wat_bal_hour%lyr(2)%h_transp_pot
                 bal%lyr(2)%h_perc = bal%lyr(2)%h_perc + wat_bal_hour%lyr(2)%h_perc
                 bal%k_s = wat_bal_hour%k_s
@@ -717,7 +717,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                 yr_map%rain_crop_season%mat = yr_map%rain_crop_season%mat + meteo%p
                 yr_map%eva_pot_crop_season%mat = yr_map%eva_pot_crop_season%mat + bal%lyr(1)%h_eva_pot
                 yr_map%eva_act_crop_season%mat = yr_map%eva_act_crop_season%mat + bal%lyr(1)%h_eva
-                yr_map%transp_act%mat = yr_map%transp_act%mat + bal%lyr(1)%h_transp_act + bal%lyr(2)%h_transp_act
+                yr_map%transp_act%mat = yr_map%transp_act%mat + bal%lyr(1)%h_transp + bal%lyr(2)%h_transp
                 yr_map%transp_pot%mat = yr_map%transp_pot%mat + bal%lyr(1)%h_transp_pot + bal%lyr(2)%h_transp_pot
             end where
 
@@ -1056,10 +1056,10 @@ subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_ir
                         & ';', balance%h_eff_rain(xx,yy), ';', balance%h_gross_av_water(xx,yy), ';',balance%h_net_av_water(xx,yy), &
                         & ';', balance%h_interc(xx,yy), ';',balance%h_runoff(xx,yy), ';',balance%h_inf(xx,yy), &
                         & ';', balance%lyr(1)%h_eva_pot(xx,yy), ';',balance%lyr(1)%h_eva(xx,yy), &
-                        & ';', balance%lyr(1)%h_transp_pot(xx,yy), ';',balance%lyr(1)%h_transp_act(xx,yy), &
+                        & ';', balance%lyr(1)%h_transp_pot(xx,yy), ';',balance%lyr(1)%h_transp(xx,yy), &
                         & ';', balance%lyr(1)%h_perc(xx,yy), ';',balance%lyr(1)%h_soil(xx,yy), &
                         & ';', balance%h_pond(xx,yy), ';', balance%h_rise(xx,yy), &
-                        & ';', balance%lyr(2)%h_transp_pot(xx,yy), ';',balance%lyr(2)%h_transp_act(xx,yy), ';',balance%k_s(xx,yy), &
+                        & ';', balance%lyr(2)%h_transp_pot(xx,yy), ';',balance%lyr(2)%h_transp(xx,yy), ';',balance%k_s(xx,yy), &
                         & ';', balance%lyr(2)%thickness(xx,yy), ';',balance%depth_under_rz(xx,yy), ';',balance%h_caprise(xx,yy), &
                         & ';', balance%lyr(2)%h_perc(xx,yy), ';',balance%lyr(2)%h_soil(xx,yy),';',balance_old%lyr(2)%h_soil(xx,yy), &
                         & ';', balance%h_irr_thresh(xx,yy), &
@@ -1081,10 +1081,10 @@ subroutine write_daily_output(calendar_date, doy, meteo, info_meteo, pheno, h_ir
                         & ';', balance%h_eff_rain(xx,yy), ';', balance%h_gross_av_water(xx,yy), ';',balance%h_net_av_water(xx,yy), &
                         & ';', balance%h_interc(xx,yy), ';',balance%h_runoff(xx,yy), ';',balance%h_inf(xx,yy), &
                         & ';', balance%lyr(1)%h_eva_pot(xx,yy), ';',balance%lyr(1)%h_eva(xx,yy), &
-                        & ';', balance%lyr(1)%h_transp_pot(xx,yy), ';',balance%lyr(1)%h_transp_act(xx,yy), &
+                        & ';', balance%lyr(1)%h_transp_pot(xx,yy), ';',balance%lyr(1)%h_transp(xx,yy), &
                         & ';', balance%lyr(1)%h_perc(xx,yy), ';',balance%lyr(1)%h_soil(xx,yy), &
                         & ';', balance%h_pond(xx,yy), ';', balance%h_rise(xx,yy), &
-                        & ';', balance%lyr(2)%h_transp_pot(xx,yy), ';',balance%lyr(2)%h_transp_act(xx,yy), ';',balance%k_s(xx,yy), &
+                        & ';', balance%lyr(2)%h_transp_pot(xx,yy), ';',balance%lyr(2)%h_transp(xx,yy), ';',balance%k_s(xx,yy), &
                         & ';', balance%lyr(2)%thickness(xx,yy), ';',balance%depth_under_rz(xx,yy), ';',balance%h_caprise(xx,yy), &
                         & ';', balance%lyr(2)%h_perc(xx,yy), ';',balance%lyr(2)%h_soil(xx,yy),';',balance_old%lyr(2)%h_soil(xx,yy), &
                         & ';', balance%h_irr_thresh(xx,yy), &
@@ -1200,7 +1200,7 @@ subroutine write_outputs_by_step(doy, meteo, irrigation_sum, balance, info_spat,
 
     asc%runoff%mat = asc%runoff%mat + balance%h_runoff
     asc%rain%mat = asc%rain%mat + meteo%p
-    asc%transp_act%mat = asc%transp_act%mat + balance%lyr(1)%h_transp_act + balance%lyr(2)%h_transp_act
+    asc%transp_act%mat = asc%transp_act%mat + balance%lyr(1)%h_transp + balance%lyr(2)%h_transp
     asc%transp_pot%mat = asc%transp_pot%mat + balance%lyr(1)%h_transp_pot + balance%lyr(2)%h_transp_pot
     asc%irr%mat = asc%irr%mat + irrigation_sum + hbypass
     asc%irr_loss%mat = asc%irr_loss%mat + hbypass
@@ -1209,7 +1209,7 @@ subroutine write_outputs_by_step(doy, meteo, irrigation_sum, balance, info_spat,
     asc%irr_nm_col%mat = asc%irr_nm_col%mat + coll_irr
     asc%deep_perc%mat = asc%deep_perc%mat + balance%lyr(2)%h_perc - balance%h_caprise
     asc%et_pot%mat = asc%et_pot%mat + balance%lyr(1)%h_eva_pot + balance%lyr(1)%h_transp_pot + balance%lyr(2)%h_transp_pot
-    asc%et_act%mat = asc%et_act%mat + balance%lyr(1)%h_eva + balance%lyr(1)%h_transp_act + balance%lyr(2)%h_transp_act
+    asc%et_act%mat = asc%et_act%mat + balance%lyr(1)%h_eva + balance%lyr(1)%h_transp + balance%lyr(2)%h_transp
 
     deb_asc%eva_act%mat = deb_asc%eva_act%mat + balance%lyr(1)%h_eva
     deb_asc%eff_rain%mat = deb_asc%eff_rain%mat + balance%h_eff_rain
@@ -1334,7 +1334,7 @@ subroutine reset_hourly_fluxes(hour_balance)
     hour_balance%h_rise = 0._dp
     do layer = 1, size(hour_balance%lyr)
         hour_balance%lyr(layer)%h_perc = 0._dp
-        hour_balance%lyr(layer)%h_transp_act = 0._dp
+        hour_balance%lyr(layer)%h_transp = 0._dp
         hour_balance%lyr(layer)%h_transp_pot = 0._dp
     end do
     hour_balance%n_iter = 0
@@ -1434,10 +1434,10 @@ subroutine reset_water_balance_variables(balance)
     balance%h_inf = 0.
     balance%lyr(1)%h_eva = 0.
     balance%lyr(1)%h_eva_pot = 0.
-    balance%lyr(1)%h_transp_act = 0.
+    balance%lyr(1)%h_transp = 0.
     balance%lyr(1)%h_transp_pot = 0.
     balance%lyr(1)%h_perc = 0.
-    balance%lyr(2)%h_transp_act = 0.
+    balance%lyr(2)%h_transp = 0.
     balance%lyr(2)%h_transp_pot = 0.
     balance%lyr(2)%h_perc = 0.
     balance%h_caprise = 0.
@@ -1507,7 +1507,7 @@ subroutine init_balance_matrices(bal, imax, jmax, f_allocate)
     if (f_allocate) then
         do layer_idx=1,2
             allocate(bal%lyr(layer_idx)%thickness(imax,jmax), bal%lyr(layer_idx)%h_soil(imax,jmax),                &
-                   & bal%lyr(layer_idx)%t_soil(imax,jmax), bal%lyr(layer_idx)%h_transp_act(imax,jmax),             &
+                   & bal%lyr(layer_idx)%t_soil(imax,jmax), bal%lyr(layer_idx)%h_transp(imax,jmax),                 &
                    & bal%lyr(layer_idx)%h_transp_pot(imax,jmax), bal%lyr(layer_idx)%h_perc(imax,jmax), source=0._dp)
         end do
         allocate(bal%lyr(1)%h_eva(imax,jmax), bal%lyr(1)%h_eva_pot(imax,jmax), source=0._dp)
@@ -1518,8 +1518,8 @@ subroutine init_balance_matrices(bal, imax, jmax, f_allocate)
                & bal%h_irr_thresh(imax,jmax), bal%h_priv_thresh(imax,jmax), source=0._dp                                  )
     else
         do layer_idx=1,2
-            deallocate(bal%lyr(layer_idx)%thickness, bal%lyr(layer_idx)%h_soil, bal%lyr(layer_idx)%t_soil,        &
-                     & bal%lyr(layer_idx)%h_transp_act, bal%lyr(layer_idx)%h_transp_pot, bal%lyr(layer_idx)%h_perc)
+            deallocate(bal%lyr(layer_idx)%thickness, bal%lyr(layer_idx)%h_soil, bal%lyr(layer_idx)%t_soil,    &
+                     & bal%lyr(layer_idx)%h_transp, bal%lyr(layer_idx)%h_transp_pot, bal%lyr(layer_idx)%h_perc)
         end do
         deallocate(bal%lyr(1)%h_eva, bal%lyr(1)%h_eva_pot)
         deallocate(bal%h_interc, bal%h_pond, bal%h_inf, bal%h_runoff,           &
@@ -1537,7 +1537,7 @@ subroutine allocate_hourly_balance(hour_balance, imax, jmax)
     do layer = 1, n_layers
         allocate(hour_balance%lyr(layer)%h_soil(imax,jmax), &
                  hour_balance%lyr(layer)%h_perc(imax,jmax), &
-                 hour_balance%lyr(layer)%h_transp_act(imax,jmax), &
+                 hour_balance%lyr(layer)%h_transp(imax,jmax), &
                  hour_balance%lyr(layer)%h_transp_pot(imax,jmax))
     end do
     allocate(hour_balance%lyr(1)%h_eva(imax,jmax), hour_balance%lyr(1)%h_eva_pot(imax,jmax), &
