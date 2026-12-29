@@ -232,6 +232,8 @@ recursive subroutine water_balance_evap_lay(h_net_irr, h_soil1, &
         mmax = mmax + 1 ! update the counter
         h_eva_act = 0
         h_eva_pot = 0
+        h_transp_act = 0
+        h_transp_pot = 0
         h_perc1 = 0
         n = 0 ! store the number of cycles inside the convergence loop
 
