@@ -6,7 +6,7 @@ use mod_grid, only: grid_i, read_grid, write_grid, print_mat_as_grid, overlay_do
 use mod_evapotranspiration, only: ET_reference, calculateDLH
 use mod_meteo, only: meteo_info, meteo_mat, read_meteo_data, create_meteo_matrices, skip_meteo_days
 use mod_runoff
-use mod_crop_soil_water
+use mod_crop_soil_water, only: solve_surface_lyr, solve_lower_lyr
 use mod_crop_phenology, only: crop_definition, crop_rotation, crop_pars_matrices, calculate_RF_t
 use mod_cropcoef, only: advance_crops_daily, crop_weather_series, load_crop_weather
 use mod_constants, only: tmax_time, tmin_time, pi, cost_fwEva, nan_i, nan_r
@@ -86,6 +86,7 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
     type(date) :: current ! Current date
     integer :: tmax_d, tmin_d, hr, lat_num
     real(dp):: h_irr_hour, lat_sum, lat_mean, DLH
+    real(dp) :: h_et0_hour
     type(grid_r)::pheno_grd
     logical, save :: h_maxpond_warning_issued = .false.
 
@@ -577,39 +578,14 @@ subroutine simulation_manager(pars, info_spat, wat_src_tbl, info_sources, info_m
                                 h_irr_hour = 0
                             end if
 
-                            ! %RR%: add k_r
-                            ! water balance for the evaporative layer
-                            call water_balance_evap_lay(h_irr_hour, &
-                                & wat_bal_hour%lyr(1)%h_soil(i,j), wat_bal_hour%h_inf(i,j), &
-                                & wat_bal_hour%lyr(1)%h_eva(i,j), wat_bal_hour%lyr(1)%h_eva_pot(i,j), &
-                                & wat_bal_hour%lyr(1)%h_perc(i,j), wat_bal_hour%h_pond_start(i,j), wat_bal_hour%h_pond_end(i,j), &
-                                & wat_bal_hour%lyr(1)%h_transp(i,j), wat_bal_hour%lyr(1)%h_transp_pot(i,j), &
-                                & pheno%k_cb(i,j), pheno%p_day(i,j),  meteo%et0(i,j)*pars%fet0(hour), wat_bal_hour%k_e(i,j), &
-                                & wat_bal_hour%k_r(i,j), wat_bal_hour%k_s_dry(i,j), wat_bal_hour%k_s_sat(i,j),&
-                                & wat_bal_hour%k_s(i,j), wat%kc_max(i,j), wat%few(i,j), pheno%RF_e(i,j), &
-                                & wat%wat1_rew(i,j), wat%layer(1)%h_sat(i,j), wat%layer(1)%h_fc(i,j), &
-                                & wat%layer(1)%h_wp(i,j), wat%layer(1)%h_r(i,j), &
-                                & info_spat%k_sat(1)%mat(i,j), info_spat%fact_n(1)%mat(i,j), &
-                                & wat_bal_hour%n_iter(i,j,1), esp_perc(i,j,1), wat_bal_hour%splits_counter(i,j,1), doy)
+                            h_et0_hour = meteo%et0(i,j) * pars%fet0(hour)
+                            call solve_surface_lyr(wat_bal_hour, wat, pheno, info_spat, i, j, &
+                                                 & h_et0_hour, h_irr_hour, esp_perc(i,j,1)    )
 
-                            ! water balance for the transpirative layer
                             if (bal%lyr(2)%thickness(i,j) > 0._dp) then
-                                call water_balance_transp_lay(wat_bal_hour%lyr(2)%h_soil(i,j), wat_bal_hour%lyr(2)%h_transp(i,j), &
-                                    & wat_bal_hour%lyr(2)%h_transp_pot(i,j), wat_bal_hour%lyr(2)%h_perc(i,j), &
-                                    & wat_bal_hour%lyr(1)%h_perc(i,j), &
-                                    & wat_bal_hour%k_s_dry(i,j),wat_bal_hour%k_s_sat(i,j), wat_bal_hour%k_s(i,j), &
-                                    & wat_bal_hour%lyr(1)%h_eva_pot(i,j), wat_bal_hour%h_caprise(i,j), &
-                                    & wat_bal_hour%h_rise(i,j), &
-                                    & pheno%d_r(i,j), bal%lyr(2)%thickness(i,j), pheno%RF_t(i,j), &
-                                    & pheno%k_cb(i,j), pheno%p_day(i,j), &
-                                    & meteo%et0(i,j)*pars%fet0(hour), wat%layer(2)%h_sat(i,j), &
-                                    & wat%layer(2)%h_fc(i,j), wat%layer(2)%h_wp(i,j), wat%layer(2)%h_r(i,j), &
-                                    & k_sat2_use(i,j), fact_n2_use(i,j), &
-                                    & info_spat%a3%mat(i,j), info_spat%a4%mat(i,j), &
-                                    & info_spat%b1%mat(i,j), info_spat%b2%mat(i,j), &
-                                    & info_spat%b3%mat(i,j), info_spat%b4%mat(i,j), &
-                                    & bal%depth_under_rz(i,j), wat_bal_hour%n_iter(i,j,2), &
-                                    & esp_perc(i,j,2),pars%sim%f_cap_rise, wat_bal_hour%splits_counter(i,j,2), doy)
+                                call solve_lower_lyr(wat_bal_hour, wat, pheno, info_spat, i, j, h_et0_hour,                 &
+                                                   & k_sat2_use(i,j), fact_n2_use(i,j), esp_perc(i,j,2),                    &
+                                                   & bal%lyr(2)%thickness(i,j), bal%depth_under_rz(i,j), pars%sim%f_cap_rise)
                             else
                                 !%PS%: No 2nd layer is allowed if root is very shallow; drainage from layer 1 leaves the profile directly
                                 wat_bal_hour%lyr(2)%h_soil(i,j) = 0.0D0
