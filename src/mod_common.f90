@@ -9,9 +9,11 @@ type layer_balance_matrices
     real(dp) ,dimension(:,:), allocatable :: thickness      ! layer thickness [m]
     real(dp) ,dimension(:,:), allocatable :: h_soil         ! water storage [mm]
     real(dp) ,dimension(:,:), allocatable :: t_soil         ! volumetric water content [m3/m3]
-    real(dp) ,dimension(:,:), allocatable :: h_transp_act   ! actual transpiration [mm]
+    real(dp) ,dimension(:,:), allocatable :: h_transp       ! actual transpiration [mm]
     real(dp) ,dimension(:,:), allocatable :: h_transp_pot   ! potential transpiration [mm]
     real(dp) ,dimension(:,:), allocatable :: h_perc         ! percolation leaving the layer [mm]
+    real(dp), dimension(:,:), allocatable :: h_eva          ! actual evaporation [mm]
+    real(dp), dimension(:,:), allocatable :: h_eva_pot      ! potential evaporation [mm]
 end type layer_balance_matrices
 
 type balance_matrices
@@ -19,8 +21,6 @@ type balance_matrices
     real(dp) ,dimension(:,:), allocatable :: h_raw          ! profile water content when RAW is fully depleted [mm]
     real(dp) ,dimension(:,:), allocatable :: h_irr_thresh   ! profile water content threshold below which general irrigation is triggered [mm]
     real(dp) ,dimension(:,:), allocatable :: h_priv_thresh  ! profile water content threshold below which private-source irrigation is triggered [mm]
-    real(dp) ,dimension(:,:), allocatable :: h_eva          ! actual evaporation [mm]
-    real(dp) ,dimension(:,:), allocatable :: h_eva_pot      ! potential evaporation [mm]
     real(dp) ,dimension(:,:), allocatable :: h_interc       ! interception [mm]
     real(dp) ,dimension(:,:), allocatable :: h_pond         ! surface ponding [mm]
     real(dp) ,dimension(:,:), allocatable :: h_inf          ! infiltration [mm]
@@ -34,53 +34,23 @@ type balance_matrices
     real(dp) ,dimension(:,:), allocatable :: h_rise         ! rise from layer 2 to layer 1 [mm]
 end type balance_matrices
 
-type extensive                                      ! hourly steps of balance terms
-! Definition of type extensive
-! Stores in distributed form all balance terms that are calculated at hourly step
-    real(dp),dimension(:,:),pointer::k_e                 ! actual soil evaporation coefficient (Ke) [-] - hourly
-    real(dp),dimension(:,:),pointer::h_eva               ! actual evaporation [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_eva_pot           ! potential evaporation [mm] - hourly
-    real(dp),dimension(:,:),pointer::k_r                 ! reduction coefficient of evaporation
-    real(dp),dimension(:,:),pointer::h_inf               ! infiltration [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_perc1             ! percolation from 1st to 2nd layer [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_perc2             ! percolation from the 2nd layer to the water table [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_pond              ! ponding [mm] - hourly, final
-    real(dp),dimension(:,:),pointer::h_transp_act1       ! hourly actual transpiration of 1st layer [mm]
-    real(dp),dimension(:,:),pointer::h_transp_pot1       ! hourly potential transpiration of 1st layer [mm]
-    real(dp),dimension(:,:),pointer::h_transp_act2       ! hourly actual transpiration of 2nd layer [mm]
-    real(dp),dimension(:,:),pointer::h_transp_pot2       ! hourly potential transpiration of 2nd layer [mm]
-    real(dp),dimension(:,:),pointer::h_caprise           ! capillary rise  [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_rise              ! rise from 2nd to 1st layer [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_eff_rain          ! effective rainfall [mm] - hourly
-    real(dp),dimension(:,:),pointer::h_net_av_water      ! net available water = effective rainfall + sprinkle irrigation (over which runoff is calculated) - hourly
-    real(dp),dimension(:,:),pointer::h_gross_av_water    ! gross available water = effective rainfall + sprinkle irrigation - hourly
-end type extensive
-
-type intensive
-! Definition of type intensive
-! Stores in distributed form all balance terms that are calculated at hourly step that depends on previous iteration
-    real(dp),dimension(:,:),pointer::h_soil1         ! water content of evaporative layer [mm] - hourly, h-1 (previous iteration)
-    real(dp),dimension(:,:),pointer::h_soil2         ! water content of transpirative layer [mm] - hourly, h-1 (previous iteration)
-    real(dp),dimension(:,:),pointer::k_s_dry         ! water scarcity stress coefficient [-] - hourly, h-1 (previous iteration)
-    real(dp),dimension(:,:),pointer::k_s_sat         ! water saturation stress coefficient [-] - hourly, h-1 (previous iteration)
-    real(dp),dimension(:,:),pointer::k_s             ! water stress coefficient [-] - hourly, h-1 (previous iteration)
-    real(dp),dimension(:,:),pointer::h_pond0         ! ponding [mm] - hourly, h-1 (previous iteration)
-end type intensive
-
-type hourly
-! Definition of type hourly
-! Inherits extensive/intensive variables and stores algorithm iterations
-    type(extensive)::esten
-    type(intensive)::inten
-    integer,dimension(:,:),pointer::n_iter1  ! convergence index for water_balance_evap_lay [-] - hourly
-    integer,dimension(:,:),pointer::n_iter2  ! convergence index for water_balance_transp_lay [-] - hourly
-    integer,dimension(:,:),pointer::n_max1   ! convergence index for water_balance_evap_lay [-] - n. of iterations in an hour
-    integer,dimension(:,:),pointer::n_max2   ! convergence index for water_balance_transp_lay - n. of iterations in an hour
-end type hourly
-
-type unit_file_scratch
-    integer,dimension(:),pointer::dxi
-end type unit_file_scratch
+type hourly_balance
+    type(layer_balance_matrices) :: lyr(2)                  ! soil water storage and hourly fluxes by layer
+    ! dimension(row, column):
+    real(dp), dimension(:,:), allocatable :: h_pond_start   ! surface ponding at the start of the hour [mm]
+    real(dp), dimension(:,:), allocatable :: h_pond_end     ! surface ponding at the end of the hour [mm]
+    real(dp), dimension(:,:), allocatable :: h_inf          ! hourly infiltration supplied to layer 1 [mm]
+    real(dp), dimension(:,:), allocatable :: h_caprise      ! hourly capillary rise from groundwater into layer 2 [mm]
+    real(dp), dimension(:,:), allocatable :: h_rise         ! hourly saturation excess returned from layer 2 to layer 1 [mm]
+    real(dp), dimension(:,:), allocatable :: k_e            ! actual soil evaporation coefficient [-]
+    real(dp), dimension(:,:), allocatable :: k_r            ! soil evaporation reduction coefficient [-]
+    real(dp), dimension(:,:), allocatable :: k_s_dry        ! water scarcity stress coefficient [-]
+    real(dp), dimension(:,:), allocatable :: k_s_sat        ! water saturation stress coefficient [-]
+    real(dp), dimension(:,:), allocatable :: k_s            ! combined water stress coefficient [-]
+    ! dimension(row, column, layer):
+    integer, dimension(:,:,:), allocatable :: n_iter        ! solver iterations attempted at the substep before convergence
+    integer, dimension(:,:,:), allocatable :: splits_counter! starts at one, incremented each time a step is split
+end type hourly_balance
 
 type moisture               ! Moisture indicates in this case the relative water content [m^3/m^3]
     type(grid_r)::wp        ! Soil moisture at wilting point

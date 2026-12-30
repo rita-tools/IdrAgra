@@ -156,7 +156,7 @@ subroutine accumulate_daily_yield(acc, pheno, crops, meteo, balance, domain)
                 if (crop_id == 0 .or. crop_id /= pheno%crop_id(i,j)) cycle
 
                 stage = pheno%pheno_stage(i,j)
-                h_transp_act = balance%lyr(1)%h_transp_act(i,j) + balance%lyr(2)%h_transp_act(i,j)
+                h_transp_act = balance%lyr(1)%h_transp(i,j) + balance%lyr(2)%h_transp(i,j)
                 h_transp_pot = balance%lyr(1)%h_transp_pot(i,j) + balance%lyr(2)%h_transp_pot(i,j)
 
                 ! Accumulate thermal stress

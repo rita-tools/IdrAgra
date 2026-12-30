@@ -136,7 +136,7 @@ subroutine irrigation_need_fixed(info_spat, h_irr, balance, balance_old, pheno, 
             h_irr_temp = ((info_spat%h_meth%mat-balance_old%h_pond)+ &
                             (info_spat%theta(1)%sat%mat*balance_old%lyr(1)%thickness*1000-balance_old%lyr(1)%h_soil)+ &
                             (h_sat2-balance_old%lyr(2)%h_soil) + &
-                            (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
+                            (balance_old%lyr(1)%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
                             1.0 ! don't consider efficiency
         else where ((balance_old%lyr(1)%h_soil + balance_old%lyr(2)%h_soil) < &
                     balance%h_irr_thresh)
@@ -185,7 +185,7 @@ subroutine irrigation_need_fc(info_spat, h_irr, balance, balance_old, pheno, eff
     where (pheno%irrigation_class == 1 .and. info_spat%irr_meth_id%mat>0 .and. &
          & (is_rice_paddy .or. meteo%P_cum < h_lim_forecast)) !%EAC20261113: add control forecasted rain% (%PS%: ignored for rice paddies)
         where (is_rice_paddy)
-            h_irr_temp = (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot)/(info_spat%eff_met%mat)
+            h_irr_temp = (balance_old%lyr(1)%h_eva + balance_old%lyr(2)%h_transp_pot)/(info_spat%eff_met%mat)
 
             ! TODO: info_spat%h_meth%mat is not initialized in FC mode
             !h_irr_temp = ((info_spat%h_meth%mat-bil1_old%h_pond)+ & ! fill the ponding layer
@@ -290,7 +290,7 @@ subroutine irrigation_scheduled(info_spat, doy_cur, year_cur, sch_irr, pheno, h_
                         h_irr_temp = ((info_spat%h_meth%mat-balance_old%h_pond)+ &
                                     (info_spat%theta(1)%sat%mat*balance_old%lyr(1)%thickness*1000-balance_old%lyr(1)%h_soil)+ &
                                     (h_sat2-balance_old%lyr(2)%h_soil) + &
-                                    (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
+                                    (balance_old%lyr(1)%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
                                     1.0 ! don't consider efficiency
                     else where ((balance_old%lyr(1)%h_soil + balance_old%lyr(2)%h_soil) < &
                                 balance%h_irr_thresh)
@@ -309,7 +309,7 @@ subroutine irrigation_scheduled(info_spat, doy_cur, year_cur, sch_irr, pheno, h_
                         h_irr_temp = ((info_spat%h_meth%mat-balance_old%h_pond)+ &
                                     (info_spat%theta(1)%sat%mat*balance_old%lyr(1)%thickness*1000-balance_old%lyr(1)%h_soil)+ &
                                     (h_sat2-balance_old%lyr(2)%h_soil) + &
-                                    (balance_old%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
+                                    (balance_old%lyr(1)%h_eva + balance_old%lyr(2)%h_transp_pot))/ &
                                     (info_spat%eff_met%mat) ! consider also efficiency
                         ! else where (bil2_old%tmm<bil2%RAWbig)       !all other crops
                     else where ((balance_old%lyr(1)%h_soil + balance_old%lyr(2)%h_soil) < &
