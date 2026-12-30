@@ -258,9 +258,8 @@ recursive subroutine solve_layer_hourly_balance(h_soil, h_in_above, h_transp, h_
     real(dp) :: h_soil_new                 ! current iteration storage [mm]
     real(dp) :: h_delta                    ! absolute storage change between trials [mm]
 
-    logical :: surface, use_caprise
+    logical :: surface, use_caprise, converged, saturation_doublecheck
     integer :: n, k, sub_iter
-
 
     real(dp) :: h_irr                      ! irrigation supplied to the surface during this step [mm]
     real(dp) :: h_pond                     ! ponding supplied to the current step or half-step [mm]
@@ -285,6 +284,8 @@ recursive subroutine solve_layer_hourly_balance(h_soil, h_in_above, h_transp, h_
     h_soil_old = h_soil0
     h_soil_mean = h_soil0
 
+    converged = .false.
+    saturation_doublecheck = .false.
     do n = 1, n_max
         if (surface) then
             call evaporation(h_soil_mean, h_rew, h_wp, kc_max, few, k_e, k_cb, h_et0, h_eva, h_eva_pot, k_r)
@@ -323,14 +324,28 @@ recursive subroutine solve_layer_hourly_balance(h_soil, h_in_above, h_transp, h_
             h_soil_new = h_min
         end if
 
+        if (saturation_doublecheck) then
+            converged = abs(h_soil_new - h_sat) <= converg
+            exit ! Early time-step halving
+        end if
+
         h_delta = abs(h_soil_new-h_soil_old)
-        if (h_delta <= converg) exit ! Convergence reached;
+        if (h_delta <= converg) then
+            !%PS%: if this iteration ended at h_sat, but we recently had a drier trial, require one additional iteration.
+            !      If this additional iteration fails, go straight to time-step halving.
+            if (h_soil_new == h_sat .and. h_soil_mean < (h_soil0 + h_sat) * 0.5_dp) then
+                saturation_doublecheck = .true.
+            else
+                converged = .true.
+                exit
+            end if
+        end if
         h_soil_mean = ((h_soil_new+h_soil_old)*0.5+h_soil0)*0.5
         h_soil_old = h_soil_new
     end do
 
     ! Maximum number of iterations reached: timestep is split
-    if (n == n_max + 1) then
+    if (.not. converged) then
         splits_counter = splits_counter + 1
         if (surface) then
             h_eva = 0._dp
